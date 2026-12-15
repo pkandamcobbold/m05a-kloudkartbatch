@@ -3,12 +3,13 @@
 Kloud Kart is an online retailer in Ghana. Its Head of Growth needs to know what two years of
 promotions (1 October 2024 to 30 September 2026) did to sales before setting the next budget.
 The analyst's script runs out of memory on the full history. This project measures whether the
-job needs distributed processing, and builds a history that can be corrected and queried.
+job needs distributed processing, and will build a history that can be corrected and queried.
 
 **Status:** the environment and the raw data are ready, and the analyst's report has been
 measured in its original form, in Spark and in DuckDB. The raw data has been profiled, and the
-problems found are listed in [docs/data_findings.md](docs/data_findings.md). The pipeline is not
-built yet. This README describes only what exists today.
+problems found are listed in [docs/data_findings.md](docs/data_findings.md). The clean tables
+are designed in [docs/how_it_works.md](docs/how_it_works.md). The pipeline is
+not built yet. This README describes only what exists today.
 
 ## What you need
 
@@ -196,6 +197,7 @@ m05a-kloudkartbatch/
     profiling/profile_sources.ipynb
                                 looks at every raw source, one check per section
   docs/data_findings.md         every problem in the raw data, ranked by risk to the decision
+  docs/how_it_works.md          the design: the clean tables and the reasons for them
   docs/fix_records/             one record per problem: before, change, result, proof
     01_laptop_runs_out_of_memory.md
                                 why the analyst's report is killed, and what finishes
