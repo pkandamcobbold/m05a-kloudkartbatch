@@ -50,7 +50,7 @@ def main():
     print("--- output of the command", flush=True)
 
     start = time.monotonic()
-    process = subprocess.Popen(command, stderr=subprocess.STDOUT)
+    process = subprocess.Popen(command)
     # wait4 also returns the kernel's own record of the process's peak memory,
     # which is exact and survives even when the process is killed.
     _, status, usage = os.wait4(process.pid, 0)

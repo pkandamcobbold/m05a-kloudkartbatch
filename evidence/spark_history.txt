@@ -1,0 +1,24 @@
+Command      spark-submit experiments/spark_promo_report.py --data /home/jovyan/data/history --out spark_report_history.csv
+Started      2026-12-15 11:06:04 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+wrote 74 promotions to spark_report_history.csv
+query time 128.5 s, without starting Spark
+--- stages, from the Spark UI (MiB; task times in seconds)
+stage  tasks     input     input rows  shuffle read shuffle write disk spill  median task  max task
+    0    450       0.0              0         0.000         0.000        0.0         0.11      0.41
+    1      1       0.0             74         0.000         0.006        0.0         0.84      0.84
+    2      1       0.0          1,200         0.000         0.000        0.0         1.40      1.40
+    3      1       0.0             74         0.000         0.000        0.0         0.65      0.65
+    4      4       1.0      5,310,290         0.000         2.774        0.0        20.10     20.22
+    5    303      22.6    107,923,388         0.000         0.021        0.0         0.45     16.20
+    7      2       0.0              0         2.774         0.010        0.0         1.27      1.27
+    9      1       0.0              0         0.021         0.000        0.0         0.22      0.22
+   12      1       0.0              0         0.010         0.000        0.0         0.04      0.04
+   14      1       0.0              0         0.006         0.000        0.0         0.04      0.04
+   16      1       0.0              0         0.006         0.009        0.0         0.03      0.03
+   19      1       0.0              0         0.009         0.000        0.0         0.05      0.05
+--- measurement
+Result       finished
+Time         141.1 s
+Peak memory  1,634 MiB

@@ -5,7 +5,8 @@ promotions (1 October 2024 to 30 September 2026) did to sales before setting the
 The analyst's script runs out of memory on the full history. This project measures whether the
 job needs distributed processing, and builds a history that can be corrected and queried.
 
-**Status:** the environment and the raw data are ready, and the analyst's script has been measured.
+**Status:** the environment and the raw data are ready, and the analyst's report has been
+measured in its original form and in Spark.
 The pipeline is not built yet. This README describes only what exists today.
 
 ## What you need
@@ -108,6 +109,18 @@ expected result, so the command itself still ends normally.
 The script survives 2.5% of the real volume and is killed at 3%. The measurements are in
 [evidence/README.md](evidence/README.md).
 
+## Measure the same report in Spark
+
+```bash
+python run.py spark-report dev
+python run.py spark-report history
+```
+
+The first takes about a minute and a half and should end with `592 values: 0 differences`, which
+means Spark gives the same numbers as the analyst's script. The comparison needs the report that
+`baseline-scales` creates. The second took 141 seconds on the test laptop and ends with
+`No comparison`, because the analyst's script never finishes the full history.
+
 ## The raw data
 
 Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
@@ -138,8 +151,13 @@ m05a-kloudkartbatch/
     analyst_promo_report.py     the analyst's original script
   src/                          code that runs inside the container
     checks/check_environment.py checks the limits, the versions and Iceberg
+    checks/compare_reports.py   checks that two promotion reports agree
     experiments/measure_command.py
                                 measures the time and peak memory of any command
+    experiments/spark_promo_report.py
+                                the analyst's report, same logic, run by Spark
+    experiments/stage_metrics.py
+                                prints the Spark UI's figures for each stage
   evidence/                     saved measurements
     README.md                   index, with the results in one table
     pandas_scale_1pct.txt       the analyst's script at 1% of the real volume
@@ -147,6 +165,9 @@ m05a-kloudkartbatch/
     pandas_scale_2_5pct.txt     at 2.5%
     pandas_scale_3pct.txt       at 3%
     pandas_history.txt          at 100%
+    spark_dev.txt               the same report in Spark at 2%
+    spark_history.txt           at 100%
+    spark_vs_pandas_dev.txt     the two reports compared at 2%
 ```
 
 `run.py` also writes `logs/run.log` on your computer: one line per command with its start time

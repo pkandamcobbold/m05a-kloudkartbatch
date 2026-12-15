@@ -28,3 +28,33 @@ One run per size on 15 December 2026. To repeat them, run `python run.py baselin
   separately) that Linux does not charge to this container.
 - **Time and memory vary between runs.** Two earlier runs at 2% took 38.4 s and 1,554 MiB, and at
   1% took 35.8 s and 878 MiB.
+
+## The same report in Spark
+
+`src/experiments/spark_promo_report.py` keeps the analyst's logic and changes only the engine.
+Limits: 4 CPUs, 6,144 MiB of memory, no swap. One run per size on 15 December 2026, with Spark's
+default settings. To repeat them, run `python run.py spark-report dev` and
+`python run.py spark-report history`.
+
+| Share of real volume | Clickstream rows | Result | Time (s) | Peak memory (MiB) | Disk spill (MiB) | File |
+|---|---|---|---|---|---|---|
+| 2% | 2,165,073 | finished | 84.7 | 1,197 | 0 | [spark_dev.txt](spark_dev.txt) |
+| 100% | 107,923,388 | finished | 141.1 | 1,634 | 0 | [spark_history.txt](spark_history.txt) |
+
+- **Same answers.** At 2%, all 592 values for the 74 promotions match the analyst's report
+  ([spark_vs_pandas_dev.txt](spark_vs_pandas_dev.txt)). At 100% there is nothing to compare with,
+  because the analyst's script never finishes.
+- **These are not yet trusted promotion figures.** The report keeps the analyst's logic, which
+  nobody has checked.
+- **The time barely follows the volume.** 100% has 50 times the rows of 2% (107,923,388 / 2,165,073)
+  but took 1.7 times as long (141.1 / 84.7). Both have about 9,200 clickstream files, so opening
+  files is the likely fixed cost. This is an inference, to be tested in the file-layout experiments.
+- **Little data moves between stages.** The largest shuffle at 100% is 2.8 MiB, because each stage
+  adds up its own totals first.
+- **Uneven tasks.** In the clickstream stage (stage 5) at 100%, the median task took 0.45 s and the
+  longest 16.20 s.
+- **The `input` column is not bytes scanned.** It shows 22.6 MiB at 100%, which matches the Parquet
+  footers (22.5 MiB). The three clickstream columns the report uses take 675.5 MiB of the
+  1,940.9 MiB of column data, according to the same footers.
+- **Not a like-for-like race.** Spark had twice the CPUs and three times the memory of the
+  analyst's container, as the lab sets them.
