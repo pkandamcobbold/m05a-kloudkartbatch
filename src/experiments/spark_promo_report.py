@@ -36,6 +36,8 @@ REPORT_COLUMNS = [
 def read_folder(spark, schema, path):
     # recursiveFileLookup reads every file below the folder and ignores folder names.
     # Without it Spark rejects clickstream/, which mixes two folder naming styles.
+    # Spark fills a missing column with nulls instead of stopping. Comparing the result
+    # with DuckDB, which does stop, is what covers that here.
     return spark.read.schema(schema).option("recursiveFileLookup", "true").parquet(path)
 
 
@@ -59,7 +61,7 @@ def build_report(spark, data):
         spark.read.schema(PROMOTIONS_SCHEMA)
         # enforceSchema=false makes Spark check the header against the schema.
         .csv(f"{data}/reference/promotions.csv", header=True, enforceSchema=False,
-             timestampFormat="yyyy-MM-dd HH:mm")
+             timestampFormat="yyyy-MM-dd HH:mm", mode="FAILFAST")
         .select("promo_code", F.col("category").alias("promo_category"),
                 "starts_at_local", "ends_at_local")
     )

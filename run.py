@@ -42,7 +42,7 @@ DATASET_SCALES = {
     "scale_2_5pct": "0.025",
     "scale_3pct": "0.03",
 }
-# Smallest first. Trial runs at 3%, 4% and 6% were all killed, so 3% is the top.
+# Smallest first. The script survives 2.5% and is killed at 3%, so 3% is the top.
 BASELINE_SCALES = ["scale_1pct", "dev", "scale_2_5pct", "scale_3pct"]
 
 # Runs inside the spark container with two arguments: dataset name and scale.
@@ -103,13 +103,14 @@ def generate(dataset):
 
 
 def baseline(dataset):
+    report_csv = new_report("pandas", dataset)
     compose_to_evidence(
         f"pandas_{dataset}.txt",
         "run", "--rm", "-T", "--entrypoint", "python", "pandas",
         "experiments/measure_command.py",
         "python", "/home/jovyan/baseline/analyst_promo_report.py",
         "--data", f"/home/jovyan/data/{dataset}",
-        "--out", f"pandas_report_{dataset}.csv",
+        "--out", report_csv,
     )
 
 
@@ -146,9 +147,11 @@ def duckdb_report(dataset):
 
 
 def new_report(engine, dataset):
-    """Return the report's file name, after removing any report left by an earlier run."""
+    """Return the report's file name, after removing an earlier report and its comparisons."""
     report_csv = f"{engine}_report_{dataset}.csv"
     (CODE_FOLDER / report_csv).unlink(missing_ok=True)
+    for comparison in EVIDENCE_FOLDER.glob(f"{engine}_vs_*_{dataset}.txt"):
+        comparison.unlink()
     return report_csv
 
 

@@ -3,8 +3,8 @@
 Usage: python measure_command.py <command> [arguments...]
 
 The command may be killed for using too much memory. That is a result to report,
-so this script itself still ends normally.
-This script is to measure the data as the resources are limited. This is for the baseline measurement.
+so this script then ends normally. Any other failure makes this script fail too.
+It is used for all three engines, because each container has limited resources.
 """
 
 import os
@@ -29,14 +29,6 @@ def out_of_memory_kills():
     raise RuntimeError("memory.events has no oom_kill counter")
 
 
-def describe_ending(exit_code, kills):
-    if exit_code == 0:
-        return "finished"
-    if exit_code == -signal.SIGKILL and kills > 0:
-        return "killed by Linux for running out of memory (exit code 137)"
-    return f"failed (exit code {exit_code})"
-
-
 def main():
     command = sys.argv[1:]
     if not command:
@@ -49,18 +41,28 @@ def main():
     print(f"Limits       {int(quota) / int(period):g} CPUs, {memory_limit / MIB:,.0f} MiB memory")
     print("--- output of the command", flush=True)
 
+    kills_before = out_of_memory_kills()
     start = time.monotonic()
     process = subprocess.Popen(command)
-    # wait4 also returns the kernel's own record of the process's peak memory,
-    # which is exact and survives even when the process is killed.
+    # wait4 also returns the kernel's own record of peak memory, which survives even
+    # when the process is killed. If the command starts other processes, this is the
+    # peak of the largest one, not their sum.
     _, status, usage = os.wait4(process.pid, 0)
     seconds = time.monotonic() - start
-    ending = describe_ending(os.waitstatus_to_exitcode(status), out_of_memory_kills())
+    exit_code = os.waitstatus_to_exitcode(status)
+    out_of_memory = exit_code == -signal.SIGKILL and out_of_memory_kills() > kills_before
+    if exit_code == 0:
+        ending = "finished"
+    elif out_of_memory:
+        ending = "killed by Linux for running out of memory (exit code 137)"
+    else:
+        ending = f"failed (exit code {exit_code})"
 
     print("--- measurement")
     print(f"Result       {ending}")
     print(f"Time         {seconds:,.1f} s")
     print(f"Peak memory  {usage.ru_maxrss * KIB / MIB:,.0f} MiB")
+    sys.exit(0 if exit_code == 0 or out_of_memory else 1)
 
 
 if __name__ == "__main__":

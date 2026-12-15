@@ -34,6 +34,8 @@ def main():
     first, second = (read_report(path) for path in sys.argv[1:])
     if first.keys() != second.keys():
         sys.exit(f"different promotions: {sorted(first.keys() ^ second.keys())}")
+    if next(iter(first.values())).keys() != next(iter(second.values())).keys():
+        sys.exit("the reports have different columns")
     differences = 0
     compared = 0
     for code, row in first.items():
