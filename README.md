@@ -154,6 +154,17 @@ Run `python run.py spark-report history` first, because check 5 reads the report
 notebook took between 26 and 35 minutes on the test laptop. Before you run it, shut down any notebook left open in
 JupyterLab (**Kernel > Shut Down All Kernels**), because two copies of Spark may not fit in 6 GB.
 
+## Compare file layouts
+
+```bash
+python run.py layout-trial
+```
+
+This stores three real months of events in three ways, in a temporary table, and measures each one. It took
+about 13 minutes on the test laptop. You should see `All layouts gave the same answers` near the end. The
+results are saved in `evidence/layout_trial.txt`, and
+[ADR-002](decisions/ADR-002-table-layout.md) explains the choice.
+
 ## The raw data
 
 Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
@@ -194,6 +205,7 @@ m05a-kloudkartbatch/
                                 the analyst's report, same logic, run by DuckDB
     experiments/stage_metrics.py
                                 prints the Spark UI's figures for each stage
+    experiments/layout_trial.py compares monthly and daily files for the events table
     profiling/profile_sources.ipynb
                                 looks at every raw source, one check per section
   docs/data_findings.md         every problem in the raw data, ranked by risk to the decision
@@ -201,6 +213,8 @@ m05a-kloudkartbatch/
   docs/fix_records/             one record per problem: before, change, result, proof
     01_laptop_runs_out_of_memory.md
                                 why the analyst's report is killed, and what finishes
+  decisions/                    one record per design decision
+    ADR-002-table-layout.md     how the tables are split into files
   evidence/                     saved measurements
     README.md                   index, with the results in tables
     pandas_scale_1pct.txt       the analyst's script at 1% of the real volume
@@ -216,6 +230,7 @@ m05a-kloudkartbatch/
     duckdb_vs_pandas_dev.txt    DuckDB's numbers against the analyst's at 2%
     duckdb_vs_spark_dev.txt     DuckDB's numbers against Spark's at 2%
     duckdb_vs_spark_history.txt DuckDB's numbers against Spark's at 100%
+    layout_trial.txt            three file layouts compared on three months
 ```
 
 `run.py` also writes `logs/run.log` on your computer: one line per command with its start time

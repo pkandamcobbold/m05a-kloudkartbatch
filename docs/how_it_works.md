@@ -93,6 +93,12 @@ decide.
 | `snapshot_id` | long | no | the version of the table after a load |
 | `logged_at` | timestamp | yes | when it was written |
 
+## How the tables are stored
+
+`events` is split into files by day, and `order_lines` and `quarantine` by month. The other tables are small and are
+not split. Redoing a month replaces its whole date range.
+[ADR-002](../decisions/ADR-002-table-layout.md) explains why, with measurements.
+
 ## Checks that protect the design
 
 Each one stops the run and writes the reason to `run_log`.
