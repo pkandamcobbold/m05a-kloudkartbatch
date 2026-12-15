@@ -6,8 +6,9 @@ The analyst's script runs out of memory on the full history. This project measur
 job needs distributed processing, and builds a history that can be corrected and queried.
 
 **Status:** the environment and the raw data are ready, and the analyst's report has been
-measured in its original form, in Spark and in DuckDB. The raw data has been profiled. The pipeline is
-not built yet. This README describes only what exists today.
+measured in its original form, in Spark and in DuckDB. The raw data has been profiled, and the
+problems found are listed in [docs/data_findings.md](docs/data_findings.md). The pipeline is not
+built yet. This README describes only what exists today.
 
 ## What you need
 
@@ -194,6 +195,7 @@ m05a-kloudkartbatch/
                                 prints the Spark UI's figures for each stage
     profiling/profile_sources.ipynb
                                 looks at every raw source, one check per section
+  docs/data_findings.md         every problem in the raw data, ranked by risk to the decision
   docs/fix_records/             one record per problem: before, change, result, proof
     01_laptop_runs_out_of_memory.md
                                 why the analyst's report is killed, and what finishes
