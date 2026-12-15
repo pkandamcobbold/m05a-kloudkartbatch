@@ -4,8 +4,10 @@
 # Personal assistant instructions: private, never pushed.
 .claude/
 
-# Written by the analyst baseline script (a copy of its aggregates goes to evidence/).
-src/baseline_report.csv
+# Data files: never committed, in any folder. Results are kept as aggregate
+# tables in text or Markdown files under evidence/.
+*.csv
+*.parquet
 
 # Python and notebook leftovers.
 __pycache__/
