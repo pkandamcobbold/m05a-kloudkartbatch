@@ -1,0 +1,6 @@
+# Store and check out every text file with Linux (LF) line endings, because the
+# code runs inside Linux containers.
+* text=auto eol=lf
+
+# Never change the bytes of image files (screenshots in evidence/).
+*.png binary
