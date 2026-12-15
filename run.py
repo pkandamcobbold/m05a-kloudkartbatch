@@ -13,6 +13,9 @@ Commands:
   spark-report DATASET
                     run the same report in Spark (4 CPUs, 6 GB), save the
                     measurement, and compare it with the analyst's numbers
+  duckdb-report DATASET
+                    the same again in DuckDB, under the laptop's limits, and
+                    compare it with Spark's numbers too
 
 Every command adds one line to logs/run.log: when it started (GMT), how long it
 took and how it ended.
@@ -106,7 +109,7 @@ def baseline(dataset):
         "experiments/measure_command.py",
         "python", "/home/jovyan/baseline/analyst_promo_report.py",
         "--data", f"/home/jovyan/data/{dataset}",
-        "--out", f"baseline_report_{dataset}.csv",
+        "--out", f"pandas_report_{dataset}.csv",
     )
 
 
@@ -117,19 +120,50 @@ def baseline_scales():
 
 
 def spark_report(dataset):
-    in_spark = ["exec", "-T", "--workdir", "/home/jovyan/work", "spark"]
-    analyst_csv = f"baseline_report_{dataset}.csv"
-    spark_csv = f"spark_report_{dataset}.csv"
+    report_csv = new_report("spark", dataset)
     compose_to_evidence(
-        f"spark_{dataset}.txt", *in_spark, "python", "experiments/measure_command.py",
+        f"spark_{dataset}.txt",
+        "exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+        "python", "experiments/measure_command.py",
         "spark-submit", "experiments/spark_promo_report.py",
-        "--data", f"/home/jovyan/data/{dataset}", "--out", spark_csv,
+        "--data", f"/home/jovyan/data/{dataset}", "--out", report_csv,
     )
-    if (CODE_FOLDER / analyst_csv).exists():
-        compose_to_evidence(f"spark_vs_pandas_{dataset}.txt", *in_spark,
-                            "python", "checks/compare_reports.py", analyst_csv, spark_csv)
-    else:
-        print(f"No comparison: the analyst's script has no finished report for {dataset}")
+    compare_reports("spark", "pandas", dataset)
+
+
+def duckdb_report(dataset):
+    report_csv = new_report("duckdb", dataset)
+    # The install runs before measure_command.py starts, so it is not measured.
+    command = (
+        "pip install --quiet --no-cache-dir -r requirements.txt && "
+        "python experiments/measure_command.py python experiments/duckdb_promo_report.py "
+        f"--data /home/jovyan/data/{dataset} --out {report_csv}"
+    )
+    compose_to_evidence(f"duckdb_{dataset}.txt",
+                        "run", "--rm", "-T", "--entrypoint", "sh", "pandas", "-c", command)
+    compare_reports("duckdb", "pandas", dataset)
+    compare_reports("duckdb", "spark", dataset)
+
+
+def new_report(engine, dataset):
+    """Return the report's file name, after removing any report left by an earlier run."""
+    report_csv = f"{engine}_report_{dataset}.csv"
+    (CODE_FOLDER / report_csv).unlink(missing_ok=True)
+    return report_csv
+
+
+def compare_reports(engine, reference, dataset):
+    """Compare an engine's new report with the one a reference engine wrote earlier."""
+    report_csv = f"{engine}_report_{dataset}.csv"
+    reference_csv = f"{reference}_report_{dataset}.csv"
+    if not (CODE_FOLDER / report_csv).exists():
+        sys.exit(f"{engine} wrote no report for {dataset}: see evidence/{engine}_{dataset}.txt")
+    if not (CODE_FOLDER / reference_csv).exists():
+        print(f"No comparison: {reference} has no finished report for {dataset}")
+        return
+    compose_to_evidence(f"{engine}_vs_{reference}_{dataset}.txt",
+                        "exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+                        "python", "checks/compare_reports.py", reference_csv, report_csv)
 
 
 def log_command(started_at, seconds, outcome):
@@ -150,6 +184,8 @@ def main():
     commands.add_parser("baseline-scales", help="find the largest volume the script survives")
     spark_parser = commands.add_parser("spark-report", help="measure the same report in Spark")
     spark_parser.add_argument("dataset", choices=DATASET_SCALES)
+    duckdb_parser = commands.add_parser("duckdb-report", help="measure the report in DuckDB")
+    duckdb_parser.add_argument("dataset", choices=DATASET_SCALES)
     arguments = parser.parse_args()
 
     started_at = datetime.now(timezone.utc)
@@ -166,9 +202,13 @@ def main():
             baseline_scales()
         elif arguments.command == "spark-report":
             spark_report(arguments.dataset)
+        elif arguments.command == "duckdb-report":
+            duckdb_report(arguments.dataset)
         outcome = "ok"
     except SystemExit as failure:
-        outcome = f"failed (exit code {failure.code})"
+        # The code is a number from docker, or a message from this script.
+        reason = f"exit code {failure.code}" if isinstance(failure.code, int) else failure.code
+        outcome = f"failed ({reason})"
         raise
     finally:
         log_command(started_at, time.monotonic() - start, outcome)
