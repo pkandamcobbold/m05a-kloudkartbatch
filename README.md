@@ -1,0 +1,154 @@
+# Kloud Kart promotion history
+
+Kloud Kart is an online retailer in Ghana. Its Head of Growth needs to know what two years of
+promotions (1 October 2024 to 30 September 2026) did to sales before setting the next budget.
+The analyst's script runs out of memory on the full history. This project measures whether the
+job needs distributed processing, and builds a history that can be corrected and queried.
+
+**Status:** the environment and the raw data are ready. The pipeline is not built yet. This
+README describes only what exists today.
+
+## What you need
+
+| Requirement | Tested with |
+|---|---|
+| Windows 11 Pro, macOS or Linux | Windows 11 Pro only |
+| Docker with at least 4 CPUs and 8 GB of memory | Docker Engine 29.10.1, Compose v5.8.1 |
+| Python 3 on your computer, to run `run.py` | Python 3.15.2 |
+| About 15 GB of free disk | the image takes 7 GB, the raw data 2.2 GB |
+
+`run.py` uses only the Python standard library, so there is nothing to install with `pip`.
+Everything else runs inside one container image, pinned by tag in
+[environment/docker-compose.yml](environment/docker-compose.yml).
+
+| Inside the container | Version |
+|---|---|
+| Image | `quay.io/jupyter/pyspark-notebook:2026-07-13` |
+| Python | 3.13.14 |
+| Spark | 4.1.2 |
+| Java | 21.0.11 |
+| Iceberg | 1.11.0 |
+
+`python run.py setup` prints these versions, so you can compare them with your own.
+
+## Set up
+
+Run every command from the repository folder. On macOS or Linux, type `python3` if `python` is
+not found.
+
+1. Copy the settings template. **Never commit `.env`**: it holds your private token, and
+   [.gitignore](.gitignore) blocks it.
+
+   ```powershell
+   # Windows PowerShell
+   Copy-Item environment/.env.example environment/.env
+   ```
+
+   ```bash
+   # macOS or Linux
+   cp environment/.env.example environment/.env
+   ```
+
+2. Generate a random token, then paste it after `JUPYTER_TOKEN=` in `environment/.env`.
+
+   ```bash
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+3. Start the containers. The first run downloads the image, which can take half an hour.
+
+   ```bash
+   python run.py setup
+   ```
+
+   You should see `Environment check passed` as the last line. The check stops with an error
+   unless the container has exactly 4 CPUs, 6 GB of memory and no swap, because timings taken
+   under other limits cannot be compared.
+
+JupyterLab is now at `http://localhost:8888`. Log in with the token from your `.env`.
+
+## Create the raw data
+
+```bash
+python run.py generate dev
+python run.py generate history
+```
+
+The last line of each run should say `data/dev is ready` or `data/history is ready`, with the
+file count and size from this table.
+
+| Dataset | Volume | Files | Size on disk | Time on the test laptop |
+|---|---|---|---|---|
+| `dev` | 2% of the real history, for trying out code | 9,226 | 113 MB | 19 seconds |
+| `history` | the full two years | 9,257 | 2.1 GB | 198 seconds |
+
+File counts include two CSV files per dataset. The times are from one run each on 15 December
+2026 on a laptop with 8 logical CPUs and 31.8 GB of memory, so expect yours to differ.
+
+- **Same cohort, same data.** The generator uses `COHORT` in `environment/.env` as its seed. The
+  template sets it to `cohort_1`. To use another cohort, change it before `setup`. If data already
+  exists, remove it first (see [Stop, restart, remove](#stop-restart-remove)), because a finished
+  dataset is kept whatever cohort made it.
+- **Safe to run again.** A finished dataset is left alone. An unfinished one is removed and
+  started again.
+- **Read-only.** The files are write-protected once complete, because the raw exports are evidence.
+
+## The raw data
+
+Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
+
+| Folder | What it holds |
+|---|---|
+| `clickstream/` | every shopper event: views, searches, cart adds, wishlists, purchases (Parquet) |
+| `orders/` | every order line (Parquet) |
+| `reference/` | the product catalogue (Parquet) and `promotions.csv`, marketing's calendar |
+| `corrections/` | `finance_corrections.csv`, Finance's list of order corrections |
+
+The data is synthetic. It stays in Docker volumes on your computer, and git ignores every CSV
+and Parquet file.
+
+## Files in this repository
+
+```
+m05a-kloudkartbatch/
+  README.md                     this file
+  run.py                        the one script you run
+  .gitattributes                keeps line endings the same on every system
+  .gitignore                    keeps secrets, data and logs out of git
+  environment/                  files provided with the lab
+    .env.example                settings template (edited: cohort, project name, code folder)
+    docker-compose.yml          the containers and their limits
+    spark-defaults.conf         Spark and Iceberg settings
+    generate_history.py         creates the raw data
+    analyst_promo_report.py     the analyst's original script
+  src/                          code that runs inside the container
+    checks/check_environment.py checks the limits, the versions and Iceberg
+```
+
+`run.py` also writes `logs/run.log` on your computer: one line per command with its start time
+(GMT), duration in seconds and outcome. Git ignores it.
+
+## Stop, restart, remove
+
+```bash
+docker compose -f environment/docker-compose.yml stop
+```
+
+Run `python run.py setup` to start again. Your data is kept.
+
+The next command also deletes the raw data and every table. You would have to generate them again.
+
+```bash
+docker compose -f environment/docker-compose.yml down --volumes
+```
+
+## Troubleshooting
+
+| You see | Do this |
+|---|---|
+| `set JUPYTER_TOKEN in .env` | add your token to `environment/.env` and save the file |
+| `FileNotFoundError` from `run.py` | install Docker, then open a new terminal |
+| `port is already allocated` | change that port in `environment/.env` |
+| files are locked, and the repository is inside OneDrive | pause OneDrive syncing while you work |
+
+For any other failure, fix the reported cause and run the same command again.
