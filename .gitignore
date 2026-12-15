@@ -9,6 +9,9 @@
 *.csv
 *.parquet
 
+# Command log written by run.py: a record of one laptop, not of the project.
+logs/
+
 # Python and notebook leftovers.
 __pycache__/
 *.pyc
