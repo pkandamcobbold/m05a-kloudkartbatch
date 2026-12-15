@@ -1,0 +1,9 @@
+Command      python /home/jovyan/baseline/analyst_promo_report.py --data /home/jovyan/data/history --out baseline_report_history.csv
+Started      2026-12-15 10:15:23 GMT
+Limits       2 CPUs, 2,048 MiB memory
+--- output of the command
+reading 9,229 files from /home/jovyan/data/history/clickstream
+--- measurement
+Result       killed by Linux for running out of memory (exit code 137)
+Time         35.8 s
+Peak memory  2,107 MiB

@@ -1,0 +1,12 @@
+Command      python /home/jovyan/baseline/analyst_promo_report.py --data /home/jovyan/data/dev --out baseline_report_dev.csv
+Started      2026-12-15 10:33:02 GMT
+Limits       2 CPUs, 2,048 MiB memory
+--- output of the command
+reading 9,198 files from /home/jovyan/data/dev/clickstream
+reading 25 files from /home/jovyan/data/dev/orders
+loaded 2,165,073 events and 106,023 order lines in 43s
+wrote 74 promotions to baseline_report_dev.csv in 45s
+--- measurement
+Result       finished
+Time         46.2 s
+Peak memory  1,557 MiB

@@ -5,8 +5,8 @@ promotions (1 October 2024 to 30 September 2026) did to sales before setting the
 The analyst's script runs out of memory on the full history. This project measures whether the
 job needs distributed processing, and builds a history that can be corrected and queried.
 
-**Status:** the environment and the raw data are ready. The pipeline is not built yet. This
-README describes only what exists today.
+**Status:** the environment and the raw data are ready, and the analyst's script has been measured.
+The pipeline is not built yet. This README describes only what exists today.
 
 ## What you need
 
@@ -93,6 +93,21 @@ File counts include two CSV files per dataset. The times are from one run each o
   started again.
 - **Read-only.** The files are write-protected once complete, because the raw exports are evidence.
 
+## Measure the analyst's script
+
+```bash
+python run.py baseline-scales
+python run.py baseline history
+```
+
+The first command takes about 4 minutes and finds the largest volume the script survives on a
+laptop with 2 CPUs and 2 GB of memory. It creates three more small datasets. The second runs the
+full history, where you should see `killed by Linux for running out of memory`. That is the
+expected result, so the command itself still ends normally.
+
+The script survives 2.5% of the real volume and is killed at 3%. The measurements are in
+[evidence/README.md](evidence/README.md).
+
 ## The raw data
 
 Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
@@ -123,6 +138,15 @@ m05a-kloudkartbatch/
     analyst_promo_report.py     the analyst's original script
   src/                          code that runs inside the container
     checks/check_environment.py checks the limits, the versions and Iceberg
+    experiments/measure_command.py
+                                measures the time and peak memory of any command
+  evidence/                     saved measurements
+    README.md                   index, with the results in one table
+    pandas_scale_1pct.txt       the analyst's script at 1% of the real volume
+    pandas_dev.txt              at 2%
+    pandas_scale_2_5pct.txt     at 2.5%
+    pandas_scale_3pct.txt       at 3%
+    pandas_history.txt          at 100%
 ```
 
 `run.py` also writes `logs/run.log` on your computer: one line per command with its start time
