@@ -10,6 +10,9 @@ Commands:
                     2 GB) and save the measurement in evidence/
   baseline-scales   do the same at 1%, 2%, 2.5% and 3% of the real volume, to find
                     the largest one the script survives
+  spark-report DATASET
+                    run the same report in Spark (4 CPUs, 6 GB), save the
+                    measurement, and compare it with the analyst's numbers
 
 Every command adds one line to logs/run.log: when it started (GMT), how long it
 took and how it ended.
@@ -26,6 +29,7 @@ PROJECT_FOLDER = Path(__file__).resolve().parent
 COMPOSE_FILE = PROJECT_FOLDER / "environment" / "docker-compose.yml"
 COMMAND_LOG = PROJECT_FOLDER / "logs" / "run.log"
 EVIDENCE_FOLDER = PROJECT_FOLDER / "evidence"
+CODE_FOLDER = PROJECT_FOLDER / "src"  # the containers see it as /home/jovyan/work
 
 # Dataset name (its folder under /home/jovyan/data) and the generator's volume scale.
 DATASET_SCALES = {
@@ -112,6 +116,22 @@ def baseline_scales():
         baseline(dataset)
 
 
+def spark_report(dataset):
+    in_spark = ["exec", "-T", "--workdir", "/home/jovyan/work", "spark"]
+    analyst_csv = f"baseline_report_{dataset}.csv"
+    spark_csv = f"spark_report_{dataset}.csv"
+    compose_to_evidence(
+        f"spark_{dataset}.txt", *in_spark, "python", "experiments/measure_command.py",
+        "spark-submit", "experiments/spark_promo_report.py",
+        "--data", f"/home/jovyan/data/{dataset}", "--out", spark_csv,
+    )
+    if (CODE_FOLDER / analyst_csv).exists():
+        compose_to_evidence(f"spark_vs_pandas_{dataset}.txt", *in_spark,
+                            "python", "checks/compare_reports.py", analyst_csv, spark_csv)
+    else:
+        print(f"No comparison: the analyst's script has no finished report for {dataset}")
+
+
 def log_command(started_at, seconds, outcome):
     COMMAND_LOG.parent.mkdir(exist_ok=True)
     command = " ".join(sys.argv[1:])
@@ -128,6 +148,8 @@ def main():
     baseline_parser = commands.add_parser("baseline", help="measure the analyst's script")
     baseline_parser.add_argument("dataset", choices=DATASET_SCALES)
     commands.add_parser("baseline-scales", help="find the largest volume the script survives")
+    spark_parser = commands.add_parser("spark-report", help="measure the same report in Spark")
+    spark_parser.add_argument("dataset", choices=DATASET_SCALES)
     arguments = parser.parse_args()
 
     started_at = datetime.now(timezone.utc)
@@ -142,6 +164,8 @@ def main():
             baseline(arguments.dataset)
         elif arguments.command == "baseline-scales":
             baseline_scales()
+        elif arguments.command == "spark-report":
+            spark_report(arguments.dataset)
         outcome = "ok"
     except SystemExit as failure:
         outcome = f"failed (exit code {failure.code})"

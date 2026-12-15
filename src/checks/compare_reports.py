@@ -1,0 +1,50 @@
+"""Check that two promotion reports contain the same promotions and the same numbers.
+
+Usage: python compare_reports.py <analyst report.csv> <spark report.csv>
+"""
+
+import csv
+import math
+import sys
+
+KEY = "promo_code"
+TEXT_COLUMNS = {"category", "starts_at"}
+# Both reports round money to 0.01 and ratios to 0.0001 after adding in a different
+# order, so a value on a rounding boundary may differ by one last digit.
+TOLERANCES = {"revenue_ghs": 0.011, "view_to_buy": 0.00011}
+
+
+def read_report(path):
+    with open(path, encoding="utf-8", newline="") as report:
+        rows = list(csv.DictReader(report))
+    by_code = {row[KEY]: row for row in rows}
+    assert rows, f"{path} has no rows"
+    assert len(by_code) == len(rows), f"{path} repeats a {KEY}"
+    return by_code
+
+
+def same_value(column, first, second):
+    if column in TEXT_COLUMNS or "" in (first, second):
+        return first == second
+    return math.isclose(float(first), float(second), rel_tol=0,
+                        abs_tol=TOLERANCES.get(column, 0))
+
+
+def main():
+    analyst, spark = (read_report(path) for path in sys.argv[1:])
+    if analyst.keys() != spark.keys():
+        sys.exit(f"different promotions: {sorted(analyst.keys() ^ spark.keys())}")
+    differences = 0
+    compared = 0
+    for code, row in analyst.items():
+        for column in row.keys() - {KEY}:
+            compared += 1
+            if not same_value(column, row[column], spark[code][column]):
+                differences += 1
+                print(f"{code} {column}: analyst {row[column]}, Spark {spark[code][column]}")
+    print(f"Compared {len(analyst)} promotions, {compared} values: {differences} differences")
+    sys.exit(1 if differences else 0)
+
+
+if __name__ == "__main__":
+    main()
