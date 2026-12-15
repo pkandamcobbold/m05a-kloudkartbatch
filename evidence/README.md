@@ -100,3 +100,14 @@ on 15 December 2026, with DuckDB 2.0.1 and its default settings. To repeat them,
   may already have been in the computer's memory. Time differences may be partly due to that.
 - **One run per figure.** Treat small differences as noise. Repeated timings come with the
   performance report.
+
+## File layouts for the events table
+
+[layout_trial.txt](layout_trial.txt) compares files by day, by month, and by month with smaller blocks, on the events
+of June to August 2026. One run of the command on 15 December 2026, with 4 CPUs and 6,144 MiB. It tries
+each layout twice, in opposite orders. To repeat it, run `python run.py layout-trial`.
+
+- **The table and the decision** are in [ADR-002](../decisions/ADR-002-table-layout.md).
+- **MiB read** is everything Spark's Java process read during one query, from Linux's own counter.
+- **Writing times include reading the raw files**, so they do not show the cost of writing alone.
+- **Times vary between runs.** Finding a two-hour period in monthly files took 0.84 s and 0.77 s.
