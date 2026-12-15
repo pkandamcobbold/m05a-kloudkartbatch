@@ -28,6 +28,8 @@ One run per size on 15 December 2026. To repeat them, run `python run.py baselin
   separately) that Linux does not charge to this container.
 - **Time and memory vary between runs.** Two earlier runs at 2% took 38.4 s and 1,554 MiB, and at
   1% took 35.8 s and 878 MiB.
+- **File name:** the saved output shows `baseline_report_*.csv`. `run.py` now names the same
+  report `pandas_report_*.csv`.
 
 ## The same report in Spark
 
@@ -42,8 +44,8 @@ default settings. To repeat them, run `python run.py spark-report dev` and
 | 100% | 107,923,388 | finished | 141.1 | 1,634 | 0 | [spark_history.txt](spark_history.txt) |
 
 - **Same answers.** At 2%, all 592 values for the 74 promotions match the analyst's report
-  ([spark_vs_pandas_dev.txt](spark_vs_pandas_dev.txt)). At 100% there is nothing to compare with,
-  because the analyst's script never finishes.
+  ([spark_vs_pandas_dev.txt](spark_vs_pandas_dev.txt)). At 100% the analyst's script never
+  finishes, so Spark is compared with DuckDB (next section).
 - **These are not yet trusted promotion figures.** The report keeps the analyst's logic, which
   nobody has checked.
 - **The time barely follows the volume.** 100% has 50 times the rows of 2% (107,923,388 / 2,165,073)
@@ -58,3 +60,35 @@ default settings. To repeat them, run `python run.py spark-report dev` and
   1,940.9 MiB of column data, according to the same footers.
 - **Not a like-for-like race.** Spark had twice the CPUs and three times the memory of the
   analyst's container, as the lab sets them.
+
+## The same report in DuckDB
+
+`src/experiments/duckdb_promo_report.py` keeps the analyst's logic and runs on one machine under
+**the same limits as the analyst's script**: 2 CPUs, 2,048 MiB of memory, no swap. One run per size
+on 15 December 2026, with DuckDB 2.0.1 and its default settings. To repeat them, run
+`python run.py duckdb-report dev` and `python run.py duckdb-report history`.
+
+| Share of real volume | Clickstream rows | Result | Time (s) | Peak memory (MiB) | File |
+|---|---|---|---|---|---|
+| 2% | 2,165,073 | finished | 5.9 | 163 | [duckdb_dev.txt](duckdb_dev.txt) |
+| 100% | 107,923,388 | finished | 74.1 | 336 | [duckdb_history.txt](duckdb_history.txt) |
+
+- **Same answers.** All 592 values match the analyst's report at 2%
+  ([duckdb_vs_pandas_dev.txt](duckdb_vs_pandas_dev.txt)), and match Spark's at 2%
+  ([duckdb_vs_spark_dev.txt](duckdb_vs_spark_dev.txt)) and at 100%
+  ([duckdb_vs_spark_history.txt](duckdb_vs_spark_history.txt)).
+
+## The three engines on the full history
+
+| Engine | Limits | Result | Time (s) | Peak memory (MiB) |
+|---|---|---|---|---|
+| Analyst's script (Pandas) | 2 CPUs, 2,048 MiB | killed, out of memory | 35.8 | 2,107 |
+| DuckDB | 2 CPUs, 2,048 MiB | finished | 74.1 | 336 |
+| Spark | 4 CPUs, 6,144 MiB | finished | 141.1 | 1,634 |
+
+- **For this report, the data was not too big for the laptop.** DuckDB finished it in 336 MiB. The
+  analyst's script fails because it loads every column of every file before it filters anything.
+- **This does not settle the whole question.** The report only reads and counts. Building the
+  curated tables, applying corrections and handling triple the volume are not measured yet.
+- **One run per figure.** Treat small differences as noise. Repeated timings come with the
+  performance report.

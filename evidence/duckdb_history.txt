@@ -1,0 +1,11 @@
+Command      python experiments/duckdb_promo_report.py --data /home/jovyan/data/history --out duckdb_report_history.csv
+Started      2026-12-15 11:37:44 GMT
+Limits       2 CPUs, 2,048 MiB memory
+--- output of the command
+DuckDB 2.0.1, defaults: 2 threads, 1.5 GiB memory
+wrote 74 promotions to duckdb_report_history.csv
+query time 73.6 s
+--- measurement
+Result       finished
+Time         74.1 s
+Peak memory  336 MiB

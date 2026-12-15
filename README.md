@@ -6,8 +6,8 @@ The analyst's script runs out of memory on the full history. This project measur
 job needs distributed processing, and builds a history that can be corrected and queried.
 
 **Status:** the environment and the raw data are ready, and the analyst's report has been
-measured in its original form and in Spark.
-The pipeline is not built yet. This README describes only what exists today.
+measured in its original form, in Spark and in DuckDB. The pipeline is not
+built yet. This README describes only what exists today.
 
 ## What you need
 
@@ -18,9 +18,10 @@ The pipeline is not built yet. This README describes only what exists today.
 | Python 3 on your computer, to run `run.py` | Python 3.15.2 |
 | About 15 GB of free disk | the image takes 7 GB, the raw data 2.2 GB |
 
-`run.py` uses only the Python standard library, so there is nothing to install with `pip`.
+`run.py` uses only the Python standard library, so you install nothing with `pip` yourself.
 Everything else runs inside one container image, pinned by tag in
-[environment/docker-compose.yml](environment/docker-compose.yml).
+[environment/docker-compose.yml](environment/docker-compose.yml). The one extra package is pinned
+in [src/requirements.txt](src/requirements.txt), and `run.py` installs it inside the container.
 
 | Inside the container | Version |
 |---|---|
@@ -29,8 +30,9 @@ Everything else runs inside one container image, pinned by tag in
 | Spark | 4.1.2 |
 | Java | 21.0.11 |
 | Iceberg | 1.11.0 |
+| DuckDB (installed by `duckdb-report`) | 2.0.1 |
 
-`python run.py setup` prints these versions, so you can compare them with your own.
+`python run.py setup` prints these versions, except DuckDB, so you can compare them with your own.
 
 ## Set up
 
@@ -121,6 +123,20 @@ means Spark gives the same numbers as the analyst's script. The comparison needs
 `baseline-scales` creates. The second took 141 seconds on the test laptop and ends with
 `No comparison`, because the analyst's script never finishes the full history.
 
+## Measure the same report in DuckDB
+
+```bash
+python run.py duckdb-report dev
+python run.py duckdb-report history
+```
+
+This runs under the same 2 CPUs and 2 GB as the analyst's script. It needs an internet connection
+to install DuckDB. The first took 6 seconds and the second 74 seconds on the test laptop, plus
+about 30 seconds each to prepare. Run `spark-report` first: both should then report
+`592 values: 0 differences` against Spark's numbers.
+
+The three engines are compared in [evidence/README.md](evidence/README.md#the-three-engines-on-the-full-history).
+
 ## The raw data
 
 Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
@@ -150,12 +166,15 @@ m05a-kloudkartbatch/
     generate_history.py         creates the raw data
     analyst_promo_report.py     the analyst's original script
   src/                          code that runs inside the container
+    requirements.txt            packages added to the image, with exact versions
     checks/check_environment.py checks the limits, the versions and Iceberg
     checks/compare_reports.py   checks that two promotion reports agree
     experiments/measure_command.py
                                 measures the time and peak memory of any command
     experiments/spark_promo_report.py
                                 the analyst's report, same logic, run by Spark
+    experiments/duckdb_promo_report.py
+                                the analyst's report, same logic, run by DuckDB
     experiments/stage_metrics.py
                                 prints the Spark UI's figures for each stage
   evidence/                     saved measurements
@@ -167,7 +186,12 @@ m05a-kloudkartbatch/
     pandas_history.txt          at 100%
     spark_dev.txt               the same report in Spark at 2%
     spark_history.txt           at 100%
-    spark_vs_pandas_dev.txt     the two reports compared at 2%
+    spark_vs_pandas_dev.txt     Spark's numbers against the analyst's at 2%
+    duckdb_dev.txt              the same report in DuckDB at 2%
+    duckdb_history.txt          at 100%
+    duckdb_vs_pandas_dev.txt    DuckDB's numbers against the analyst's at 2%
+    duckdb_vs_spark_dev.txt     DuckDB's numbers against Spark's at 2%
+    duckdb_vs_spark_history.txt DuckDB's numbers against Spark's at 100%
 ```
 
 `run.py` also writes `logs/run.log` on your computer: one line per command with its start time

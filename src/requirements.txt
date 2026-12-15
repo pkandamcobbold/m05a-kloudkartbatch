@@ -1,0 +1,3 @@
+# Packages installed on top of the container image. run.py installs them when a
+# command needs them. Everything else comes with the image.
+duckdb==2.0.1
