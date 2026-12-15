@@ -148,6 +148,9 @@ def duckdb_report(dataset):
 
 
 def profile():
+    # Check 5 reads this report, about halfway through a long run, so look for it first.
+    if not (CODE_FOLDER / "spark_report_history.csv").exists():
+        sys.exit("The notebook needs a report first: python run.py spark-report history")
     # --inplace writes the results into the notebook, and only if every cell succeeds.
     # start.sh is the image's own start script. It tells Python where pyspark is.
     compose("exec", "-T", "--workdir", "/home/jovyan/work", "spark",

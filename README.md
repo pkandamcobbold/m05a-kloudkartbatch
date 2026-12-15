@@ -6,8 +6,8 @@ The analyst's script runs out of memory on the full history. This project measur
 job needs distributed processing, and builds a history that can be corrected and queried.
 
 **Status:** the environment and the raw data are ready, and the analyst's report has been
-measured in its original form, in Spark and in DuckDB. The pipeline is not
-built yet. This README describes only what exists today.
+measured in its original form, in Spark and in DuckDB. The raw data has been profiled. The pipeline is
+not built yet. This README describes only what exists today.
 
 ## What you need
 
@@ -149,7 +149,7 @@ data and shows counts, never customer rows. You can also open it in JupyterLab, 
 `work/profiling`.
 
 Run `python run.py spark-report history` first, because check 5 reads the report it creates. The
-notebook took about 35 minutes on the test laptop. Before you run it, shut down any notebook left open in
+notebook took between 26 and 35 minutes on the test laptop. Before you run it, shut down any notebook left open in
 JupyterLab (**Kernel > Shut Down All Kernels**), because two copies of Spark may not fit in 6 GB.
 
 ## The raw data
