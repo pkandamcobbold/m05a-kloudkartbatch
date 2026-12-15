@@ -149,8 +149,9 @@ def duckdb_report(dataset):
 
 def profile():
     # --inplace writes the results into the notebook, and only if every cell succeeds.
+    # start.sh is the image's own start script. It tells Python where pyspark is.
     compose("exec", "-T", "--workdir", "/home/jovyan/work", "spark",
-            "jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
+            "start.sh", "jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
             "--ExecutePreprocessor.record_timing=False", "profiling/profile_sources.ipynb")
 
 

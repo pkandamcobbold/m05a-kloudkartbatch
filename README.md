@@ -148,6 +148,9 @@ start on the full history and saves the results inside it. The notebook only loo
 data and shows counts, never customer rows. You can also open it in JupyterLab, under
 `work/profiling`.
 
+It took about 10 minutes on the test laptop. Before you run it, shut down any notebook left open in
+JupyterLab (**Kernel > Shut Down All Kernels**), because two copies of Spark may not fit in 6 GB.
+
 ## The raw data
 
 Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
