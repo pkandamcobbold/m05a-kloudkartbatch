@@ -16,6 +16,7 @@ Commands:
   duckdb-report DATASET
                     the same again in DuckDB, under the laptop's limits, and
                     compare it with Spark's numbers too
+  profile           run the profiling notebook from a fresh start and save its results
 
 Every command adds one line to logs/run.log: when it started (GMT), how long it
 took and how it ended.
@@ -146,6 +147,13 @@ def duckdb_report(dataset):
     compare_reports("duckdb", "spark", dataset)
 
 
+def profile():
+    # --inplace writes the results into the notebook, and only if every cell succeeds.
+    compose("exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+            "jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
+            "--ExecutePreprocessor.record_timing=False", "profiling/profile_sources.ipynb")
+
+
 def new_report(engine, dataset):
     """Return the report's file name, after removing an earlier report and its comparisons."""
     report_csv = f"{engine}_report_{dataset}.csv"
@@ -189,6 +197,7 @@ def main():
     spark_parser.add_argument("dataset", choices=DATASET_SCALES)
     duckdb_parser = commands.add_parser("duckdb-report", help="measure the report in DuckDB")
     duckdb_parser.add_argument("dataset", choices=DATASET_SCALES)
+    commands.add_parser("profile", help="rerun the profiling notebook")
     arguments = parser.parse_args()
 
     started_at = datetime.now(timezone.utc)
@@ -207,6 +216,8 @@ def main():
             spark_report(arguments.dataset)
         elif arguments.command == "duckdb-report":
             duckdb_report(arguments.dataset)
+        elif arguments.command == "profile":
+            profile()
         outcome = "ok"
     except SystemExit as failure:
         # The code is a number from docker, or a message from this script.

@@ -137,6 +137,17 @@ about 30 seconds each to prepare. Run `spark-report` first: both should then rep
 
 The three engines are compared in [evidence/README.md](evidence/README.md#the-three-engines-on-the-full-history).
 
+## Profile the raw data
+
+```bash
+python run.py profile
+```
+
+This runs [src/profiling/profile_sources.ipynb](src/profiling/profile_sources.ipynb) from a fresh
+start on the full history and saves the results inside it. The notebook only looks: it changes no
+data and shows counts, never customer rows. You can also open it in JupyterLab, under
+`work/profiling`.
+
 ## The raw data
 
 Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
@@ -177,6 +188,8 @@ m05a-kloudkartbatch/
                                 the analyst's report, same logic, run by DuckDB
     experiments/stage_metrics.py
                                 prints the Spark UI's figures for each stage
+    profiling/profile_sources.ipynb
+                                looks at every raw source, one check per section
   docs/fix_records/             one record per problem: before, change, result, proof
     01_laptop_runs_out_of_memory.md
                                 why the analyst's report is killed, and what finishes
@@ -222,6 +235,7 @@ docker compose -f environment/docker-compose.yml down --volumes
 | `set JUPYTER_TOKEN in .env` | add your token to `environment/.env` and save the file |
 | `FileNotFoundError` from `run.py` | install Docker, then open a new terminal |
 | `port is already allocated` | change that port in `environment/.env` |
+| `No module named 'pandas'` in the notebook | it is running on your computer's Python. Open it in JupyterLab at http://127.0.0.1:8888 instead |
 | files are locked, and the repository is inside OneDrive | pause OneDrive syncing while you work |
 
 For any other failure, fix the reported cause and run the same command again.
