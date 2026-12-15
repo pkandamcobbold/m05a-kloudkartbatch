@@ -9,14 +9,14 @@ section of that name. Times are UTC, which is also the time in Ghana. Money is i
 
 ## Summary
 
-- The raw exports are complete: no day or month is missing, and the storefront and the order system agree on
-  all 5,089,479 purchases.
+- No export folder is missing, and the storefront and the order system agree on all 5,089,479 purchases. Both
+  are silent for 46 hours on 12 and 13 July 2025, which Kloud Kart should confirm.
 - The analyst's promotion report is still wrong, for reasons that raise no error. It counts November 2025
-  revenue about twice, shows zero views for 43 of 74 promotions, and loses app orders from most sales
-  between March 2025 and April 2026.
+  revenue about twice, shows zero views for 43 of 74 promotions, and puts app
+  orders in the wrong hour, which makes all 43 sales from March 2025 to April 2026 look worse than they were.
 - **The most dangerous problem is the repeated November export (F-01).** It makes Black Friday 2025 look
   twice as good as it was, with a number that looks believable.
-- Three points need an answer from Kloud Kart before anyone relies on the results (see
+- Eight questions are open. The first three matter most before anyone relies on the results (see
   [Could not verify](#could-not-verify)).
 
 ## Reconciliation
@@ -38,15 +38,18 @@ Every raw row is accounted for. These are the numbers the pipeline must reproduc
 
 ## Findings, ranked by risk
 
+Revenue here means the full price minus the discount. Cancelled lines are left out, and pending and returned
+lines are counted, as in the analyst's report.
+
 Risk means the chance that Nana makes a wrong decision about promotions **without noticing**. A wrong number
 that looks normal ranks above one that looks odd.
 
 | Severity | Meaning |
 |---|---|
-| Critical | changes the verdict on a promotion, across many promotions or on the largest one |
-| High | changes the result of at least one promotion, or hides what ordinary shoppers did |
-| Medium | makes a figure less certain, or would break a later use of the data |
-| Low | small effect, but must be handled so that every row is accounted for |
+| Critical | makes the largest promotion, or most promotions, look clearly better or worse than they were |
+| High | can change how one promotion is judged, or leaves open what many of them earned |
+| Medium | moves a promotion's figures by a few percent, or gives wrong totals outside the promotion report |
+| Low | changes no figure today, but must be handled |
 
 ### F-01: November 2025 orders arrive twice — Severity: Critical
 
@@ -56,7 +59,9 @@ that looks normal ranks above one that looks odd.
 - **Scale:** 220,811 order lines. Their status changed from `pending` on 31,012 of them.
 - **Effect on the client's number:** the analyst's revenue for Black Friday 2025 is GHS 37,039,292.46. Counted
   once, it is GHS 18,177,870.76, so the report is too high by GHS 18,861,421.70, the difference. The three flash sales of
-  that month are exactly doubled. Nothing looks wrong, because a strong Black Friday is what people expect.
+  that month are exactly doubled. Black Friday is 2.04 times too high, because the older copy still counts GHS
+  683,550.94 of lines that were cancelled later. These figures fix only this problem, so they are not final.
+  Nothing looks wrong, because a strong Black Friday is what people expect.
 - **What I did about it:** planned: keep the copy with the latest `exported_at`, which has the final status, and
   record the other one as removed.
 - **Residual risk:** low. Every repeated line is the same apart from its status and export time.
@@ -81,8 +86,9 @@ that looks normal ranks above one that looks odd.
   seconds for every other order, and one hour more for these.
 - **Scale:** 1,274,179 order lines.
 - **Effect on the client's number:** most sales last two hours. Of 78,833 promoted app lines in that period, only
-  42,427 (54%) fall inside their own promotion as recorded, so 36,406 are lost from it. Promotions look
-  weaker than they were.
+  42,427 (54%) fall inside their own promotion as recorded, so 36,406 are lost from it. The report also
+  gains app orders from the hour before. The net effect is that all 43 promotions of the period earn too
+  little, by 1.1% to 35.8% each. Together they show GHS 234.3 million instead of GHS 286.9 million, 18.3% too low.
 - **What I did about it:** planned: move app orders in the exports of 2 April 2025 to 2 May 2026 back one hour.
 - **Residual risk:** low. After the move, all 78,833 fall inside their promotion. The cause is unknown, so it
   could happen again.
@@ -104,8 +110,9 @@ that looks normal ranks above one that looks odd.
 - **Scale:** 1,884 order lines. Every other promoted line has the promised discount.
 - **Effect on the client's number:** revenue of that sale is too high by up to GHS 347,582.64, the discounts
   promised, before cancelled orders are taken out.
-- **What I did about it:** planned: apply Finance's 1,884 corrections, which match these lines exactly, and show
-  the figures before and after.
+- **What I did about it:** planned: apply Finance's 1,884 corrections, one for each of these lines, and show the
+  figures before and after. They add up to GHS 347,582.51, 13 pesewas less, because single lines are rounded
+  differently.
 - **Residual risk:** low.
 
 ### F-06: sale-price purchases without a promotion code — Severity: High
@@ -114,8 +121,10 @@ that looks normal ranks above one that looks odd.
   according to the purchase event. The order shows the full price and no promotion code.
 - **How I detected it:** listing every order line inside a sale's hours and category, with or without a code
   (check 7).
-- **Scale:** 55,568 of 370,092 lines (15.0%), in all 74 promotions and all three channels.
-- **Effect on the client's number:** a promotion's results depend on whether these lines are counted. If the
+- **Scale:** 55,568 of 370,092 lines (15.0%), in all 74 promotions and all three channels. At full price they
+  are worth GHS 91.73 million (38.80 app + 42.47 web + 10.46 WhatsApp).
+- **Effect on the client's number:** the analyst's report counts these lines, because it picks them by time and
+  category. If the
   shoppers did get the discount, revenue is too high. If they did not, they paid more than they saw.
 - **What I did about it:** planned: agree one definition in ADR-005 and report the size of the difference.
 - **Residual risk:** high. The data cannot explain it.
@@ -188,8 +197,8 @@ that looks normal ranks above one that looks odd.
 - **What it is:** `FREEGIFT` is not in the promotion calendar. It marks one free grocery item in an order.
 - **How I detected it:** the code's format (check 4), its price of zero (check 5) and its orders (check 7).
 - **Scale:** 10,773 order lines after removing repeats, all given while a promotion ran.
-- **Effect on the client's number:** none on revenue. Purchases and conversion of promotions that include
-  groceries look better than they were.
+- **Effect on the client's number:** none on revenue. In the 25 promotions that include groceries, gifts are
+  2.3% to 6.1% of the order lines, so items sold look better than they were by that much.
 - **What I did about it:** planned: keep and mark them, and leave them out of items sold and conversion.
 - **Residual risk:** low.
 
@@ -223,7 +232,6 @@ that looks normal ranks above one that looks odd.
 | Searches have no product and no price | empty values | a search is not about one product |
 | 4,957,014 of 5,310,290 raw order rows have no promotion code | mostly empty column | a line carries a code only when a promotion was applied. The 55,568 lines bought during a sale without one are a separate question (F-06) |
 | Gifts of products not launched yet (403 lines) | sold before launch | they are free samples, the only such lines. This is my reading |
-| No activity for 46 hours on 12 and 13 July 2025 | two days of data seem lost | both sources are silent at the same time, exactly when the platform changed. Kloud Kart should confirm. Planned: leave these days out of ordinary days |
 
 ## Could not verify
 
@@ -232,6 +240,8 @@ that looks normal ranks above one that looks odd.
 | Did shoppers on the 55,568 lines without a promotion code pay the full price (F-06)? | Kloud Kart, orders team | it decides what each promotion earned |
 | Is the large account a reseller, and should promotions count it (F-04)? | Nana | it is 35.4% of the value of all orders |
 | What happened to orders still pending (F-07)? | Kloud Kart, orders team | revenue is provisional until then |
-| Was the shop closed on 12 and 13 July 2025? | Kloud Kart, storefront team | if not, two days are missing from both sources |
+| Was the shop closed for 46 hours on 12 and 13 July 2025, when the platform changed? | Kloud Kart, storefront team | both sources are silent. If it was open, two days are missing from both. Planned: leave these days out of ordinary days |
+| Why were app orders stamped one hour late (F-03)? | Kloud Kart, app team | if the cause is still there, it can happen again |
+| Do `view` and `add_to_cart` mean the same as the old names (F-02)? | Kloud Kart, storefront team | all comparisons between the two platforms depend on it |
 | Which orders do 5 refunds belong to (F-11)? | Finance | GHS 1,136.00 of refunds match no order |
 | Do promotions pay for themselves? | Nana | the exports hold revenue and discounts, but no product cost, so profit cannot be worked out |

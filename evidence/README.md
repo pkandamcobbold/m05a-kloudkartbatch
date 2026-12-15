@@ -51,7 +51,7 @@ default settings. To repeat them, run `python run.py spark-report dev` and
   ([spark_vs_pandas_dev.txt](spark_vs_pandas_dev.txt)). At 100% the analyst's script never
   finishes, so Spark is compared with DuckDB (next section).
 - **Do not use these promotion figures.** The report keeps the analyst's logic, and
-  [profiling the raw data](../src/profiling/profile_sources.ipynb) later showed that it gives wrong numbers. For example, 43 of the
+  [the data findings](../docs/data_findings.md) show that it gives wrong numbers. For example, 43 of the
   74 promotions show zero views.
 - **The time barely follows the volume.** 100% has 50 times the rows of 2% (107,923,388 / 2,165,073)
   but took 1.7 times as long (141.1 / 84.7). Both have about 9,200 clickstream files, so opening

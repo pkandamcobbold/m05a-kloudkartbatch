@@ -89,8 +89,7 @@ On the full history:
   analyst's report.
 - On the full history, DuckDB and Spark match each other on all 592 values.
 - **The engines agreeing does not make the figures correct.** Both copy the analyst's logic, and
-  [profiling the raw data](../../src/profiling/profile_sources.ipynb) later showed that it gives wrong
-  numbers. For example, 43 of the 74 promotions show zero views. Do not use these figures for a decision.
+  [the data findings](../data_findings.md) show that it gives wrong numbers. For example, 43 of the 74 promotions show zero views. Do not use these figures for a decision.
 - Spark's peak is its largest process. It also runs a small Python process that is not included.
 - DuckDB ran after Spark, so some files may already have been in the computer's memory.
 - Each figure comes from one run on one laptop on 15 December 2026. Small differences are noise.
