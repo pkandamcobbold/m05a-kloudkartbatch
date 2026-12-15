@@ -149,7 +149,7 @@ data and shows counts, never customer rows. You can also open it in JupyterLab, 
 `work/profiling`.
 
 Run `python run.py spark-report history` first, because check 5 reads the report it creates. The
-notebook took about 19 minutes on the test laptop. Before you run it, shut down any notebook left open in
+notebook took about 35 minutes on the test laptop. Before you run it, shut down any notebook left open in
 JupyterLab (**Kernel > Shut Down All Kernels**), because two copies of Spark may not fit in 6 GB.
 
 ## The raw data
