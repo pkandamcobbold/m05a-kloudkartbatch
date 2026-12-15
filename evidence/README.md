@@ -2,7 +2,11 @@
 
 Saved output of the project's own commands. Every file holds counts, timings and messages only,
 never customer rows. Times are GMT. All runs used the test laptop described in the main
-[README](../README.md#create-the-raw-data).
+[README](../README.md#create-the-raw-data), with the raw data of cohort `cohort_1`.
+
+- **Peak memory** is the peak of the largest single process. Spark also runs a small Python process
+  beside its main one, so its true total is somewhat higher than shown.
+- **Figures marked "not saved"** came from one-off commands whose output is not in this folder.
 
 ## The analyst's script under the laptop's limits
 
@@ -19,15 +23,15 @@ One run per size on 15 December 2026. To repeat them, run `python run.py baselin
 | 100% | not reached | killed, out of memory | 35.8 | 2,107 | [pandas_history.txt](pandas_history.txt) |
 
 - **Largest size survived: 2.5% of the real volume.** The limit lies between 2.5% and 3%.
-- **Where it fails:** both killed runs stopped while loading the clickstream files. Neither printed
-  the `loaded` line that comes after the orders are read.
+- **Where it fails:** both killed runs stopped after starting to read the clickstream files and
+  before starting the orders. Neither printed the second `reading` line.
 - **Rows:** "not reached" means the script was killed before it counted its rows. The full
-  history has 107,923,388 clickstream rows, counted from the Parquet file footers.
+  history has 107,923,388 clickstream rows, counted from the Parquet file footers
+  and confirmed by the `input rows` in [spark_history.txt](spark_history.txt).
 - **Peak above the limit:** the killed runs show about 60 MiB more than the 2,048 MiB limit. Peak
-  memory is what the process held, including shared library code (about 61 MiB when measured
-  separately) that Linux does not charge to this container.
+  memory is what the process held, including shared library code (about 61 MiB, not saved) that Linux does not charge to this container.
 - **Time and memory vary between runs.** Two earlier runs at 2% took 38.4 s and 1,554 MiB, and at
-  1% took 35.8 s and 878 MiB.
+  1% took 35.8 s and 878 MiB (not saved).
 - **File name:** the saved output shows `baseline_report_*.csv`. `run.py` now names the same
   report `pandas_report_*.csv`.
 
@@ -57,7 +61,8 @@ default settings. To repeat them, run `python run.py spark-report dev` and
   longest 16.20 s.
 - **The `input` column is not bytes scanned.** It shows 22.6 MiB at 100%, which matches the Parquet
   footers (22.5 MiB). The three clickstream columns the report uses take 675.5 MiB of the
-  1,940.9 MiB of column data, according to the same footers.
+  1,940.9 MiB of column data, according to the same footers
+  (footer figures not saved).
 - **Not a like-for-like race.** Spark had twice the CPUs and three times the memory of the
   analyst's container, as the lab sets them.
 
@@ -90,5 +95,7 @@ on 15 December 2026, with DuckDB 2.0.1 and its default settings. To repeat them,
   analyst's script fails because it loads every column of every file before it filters anything.
 - **This does not settle the whole question.** The report only reads and counts. Building the
   curated tables, applying corrections and handling triple the volume are not measured yet.
+- **The order of the runs may matter.** DuckDB read the full history after Spark had, so some files
+  may already have been in the computer's memory. Time differences may be partly due to that.
 - **One run per figure.** Treat small differences as noise. Repeated timings come with the
   performance report.

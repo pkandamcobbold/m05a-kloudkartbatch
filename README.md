@@ -15,7 +15,7 @@ built yet. This README describes only what exists today.
 |---|---|
 | Windows 11 Pro, macOS or Linux | Windows 11 Pro only |
 | Docker with at least 4 CPUs and 8 GB of memory | Docker Engine 29.10.1, Compose v5.8.1 |
-| Python 3 on your computer, to run `run.py` | Python 3.15.2 |
+| Python 3.10 or later on your computer, to run `run.py` | Python 3.15.2 |
 | About 15 GB of free disk | the image takes 7 GB, the raw data 2.2 GB |
 
 `run.py` uses only the Python standard library, so you install nothing with `pip` yourself.
@@ -177,8 +177,11 @@ m05a-kloudkartbatch/
                                 the analyst's report, same logic, run by DuckDB
     experiments/stage_metrics.py
                                 prints the Spark UI's figures for each stage
+  docs/fix_records/             one record per problem: before, change, result, proof
+    01_laptop_runs_out_of_memory.md
+                                why the analyst's report is killed, and what finishes
   evidence/                     saved measurements
-    README.md                   index, with the results in one table
+    README.md                   index, with the results in tables
     pandas_scale_1pct.txt       the analyst's script at 1% of the real volume
     pandas_dev.txt              at 2%
     pandas_scale_2_5pct.txt     at 2.5%
@@ -195,7 +198,8 @@ m05a-kloudkartbatch/
 ```
 
 `run.py` also writes `logs/run.log` on your computer: one line per command with its start time
-(GMT), duration in seconds and outcome. Git ignores it.
+(GMT), duration in seconds and outcome. The reports themselves are written to
+`src/<engine>_report_<dataset>.csv`. Git ignores both, because no data file is ever committed.
 
 ## Stop, restart, remove
 
