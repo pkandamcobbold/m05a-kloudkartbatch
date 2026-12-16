@@ -2,18 +2,24 @@
 
 import csv
 from datetime import datetime, time, timedelta, timezone
+from pathlib import Path
 from typing import NamedTuple
 
 import pyarrow.parquet as pq
 from pyspark.sql import functions as F
 
 from pipeline.config import PipelineError
-from pipeline.contracts import CORRECTIONS, PRODUCTS, PROMOTIONS, spark_schema
+from pipeline.contracts import (CLICKSTREAM, CORRECTIONS, ORDERS, PRODUCTS, PROMOTIONS,
+                                spark_schema)
 
 MAX_PROBLEMS_SHOWN = 5
 # App orders can be stamped an hour late (F-03), so an order export may start up to an hour
 # after the orders it holds. Reading a file too many is harmless: its rows are counted.
 CLOCK_MARGIN = timedelta(hours=1)
+
+PRODUCTS_FILE = Path("reference", "products.parquet")
+PROMOTIONS_FILE = Path("reference", "promotions.csv")
+CORRECTIONS_FILE = Path("corrections", "finance_corrections.csv")
 
 
 class RawFile(NamedTuple):
@@ -22,6 +28,18 @@ class RawFile(NamedTuple):
     rows: int
     first_time: datetime
     last_time: datetime
+
+
+def require_known_places(raw_folder):
+    """Stop if a file lies where no stage would read it, so that no export is missed."""
+    files = {path.relative_to(raw_folder) for path in raw_folder.rglob("*") if path.is_file()}
+    ignored = sorted(path for path in files - {PRODUCTS_FILE, PROMOTIONS_FILE, CORRECTIONS_FILE}
+                     if path.parts[0] not in (CLICKSTREAM.folder, ORDERS.folder))
+    if ignored:
+        raise PipelineError(
+            f"{len(ignored)} files would be ignored, first {raw_folder / ignored[0]}. Events "
+            f"belong in {CLICKSTREAM.folder}/, orders in {ORDERS.folder}/, and Finance's "
+            f"newest list replaces {CORRECTIONS_FILE.as_posix()}.")
 
 
 def find_files(raw_folder, source):
@@ -103,7 +121,7 @@ def read_version(spark, files, source, version):
 
 
 def read_products(spark, raw_folder):
-    path = raw_folder / "reference" / "products.parquet"
+    path = raw_folder / PRODUCTS_FILE
     columns = {field.name: str(field.type) for field in pq.read_schema(path)}
     if columns != PRODUCTS:
         raise PipelineError(f"{path} {differences(columns, PRODUCTS)}")
@@ -111,11 +129,11 @@ def read_products(spark, raw_folder):
 
 
 def read_promotions(spark, raw_folder):
-    return read_csv(spark, raw_folder / "reference" / "promotions.csv", PROMOTIONS)
+    return read_csv(spark, raw_folder / PROMOTIONS_FILE, PROMOTIONS)
 
 
 def read_corrections(spark, raw_folder):
-    return read_csv(spark, raw_folder / "corrections" / "finance_corrections.csv", CORRECTIONS)
+    return read_csv(spark, raw_folder / CORRECTIONS_FILE, CORRECTIONS)
 
 
 def read_csv(spark, path, columns):

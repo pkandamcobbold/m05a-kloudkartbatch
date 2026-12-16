@@ -1,6 +1,6 @@
 # ADR-002: Split events by day and order lines by month, and replace data by date range
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-006](ADR-006-recent-days-and-reasons.md) later split `events` by category too
 - **Date:** 2026-12-15
 - **Decision owner:** Paapa Andam-Cobbold
 
@@ -93,7 +93,7 @@ them rewrites one month and not two years.
   usually advised for large tables. Two tables also follow two rules.
 - **What it costs the client if I am wrong:** time, not correctness. Queries or rebuilds would be slower until the
   layout is changed.
-- **What would make me revisit this:** in Phase 6, a full rebuild or a query over all 24 months that is slower with
+- **What would make me revisit this:** a full rebuild or a query over all 24 months that is slower with
   daily files than with Alternative B, or that needs more memory than the 6 GiB limit allows.
 
 **Tried again on all 24 months**, on 16 December 2026, one run each
@@ -108,8 +108,9 @@ them rewrites one month and not two years.
 | Count two years | 16.60 s | 20.50 s | 18.09 s |
 | Total size | 1,393 MiB | 1,347 MiB | 1,454 MiB |
 
-Daily files were never slower, so the choice stands. A full rebuild needs at most 5,139 MiB of the 6,144 MiB
-([rebuild_history.txt](../evidence/rebuild_history.txt)).
+Daily files were never slower, so the choice stands. A full rebuild needs at most 5,181 MiB of the 6,144 MiB
+at today's volume ([rebuild_history.txt](../evidence/rebuild_history.txt)), and 5,286 MiB at three times the volume
+([rebuild_triple.txt](../evidence/rebuild_triple.txt)).
 
 **What this does not prove:**
 

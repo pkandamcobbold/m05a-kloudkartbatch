@@ -58,10 +58,21 @@ def check_rows(spark, namespace, raw_folder, report):
     listed = pd.read_csv(f"{raw_folder}/corrections/finance_corrections.csv", dtype=str)
     key = ["order_id", "line_no", "raised_on"]
     stored = spark.table(f"{namespace}.corrections").select(*key).toPandas().astype(str)
-    found = len(listed[key].drop_duplicates().merge(stored, on=key))
+    matched = listed[key].drop_duplicates().merge(stored, on=key)
+    found = len(matched)
     left_out = quarantined.get("corrections", 0)
     report.show("corrections: listed = corrections + quarantine",
                 len(listed) == found + left_out, f"{len(listed):,} = {found:,} + {left_out:,}")
+    # The reasons on the order lines, compared with Finance's own file. An earlier list may
+    # have corrected more lines, so only the lines of this list are compared.
+    latest = listed.sort_values("raised_on").drop_duplicates(key[:2], keep="last")
+    marked = (spark.table(f"{namespace}.order_lines").where("correction_reason IS NOT NULL")
+              .select(*key[:2], "correction_reason").toPandas().astype({"line_no": str}))
+    both = latest.merge(marked, on=key[:2])
+    corrected_lines = len(matched.drop_duplicates(key[:2]))  # a line can be corrected twice
+    report.show("order_lines: every corrected line gives Finance's reason",
+                len(both) == corrected_lines and both["reason"].equals(both["correction_reason"]),
+                f"{len(both):,} lines")
 
 
 def check_keys(spark, namespace, report):
@@ -142,7 +153,8 @@ def check_promotions(spark, namespace, report):
     report.show("promo_performance: both ways give the same rows and columns", same_shape,
                 f"{len(stored)} rows, {len(stored.columns)} measures")
     if same_shape:
-        different = (stored - expected[stored.columns]).abs() > CENT
+        # Written this way around, a missing value counts as different too.
+        different = ~((stored - expected[stored.columns]).abs() <= CENT)
         report.show("promo_performance: both ways give the same values",
                     not different.any(axis=None),
                     f"{stored.size:,} values, {different.sum().sum()} differ")

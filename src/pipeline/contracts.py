@@ -77,14 +77,15 @@ TABLES = {
         event_id STRING NOT NULL, event_ts TIMESTAMP NOT NULL, event_type STRING NOT NULL,
         session_id STRING NOT NULL, customer_id BIGINT, product_id INT, category STRING,
         price_ghs DECIMAL(12,2), order_id STRING, device STRING NOT NULL, city STRING NOT NULL,
-        referrer STRING NOT NULL, app_version STRING""", "days(event_ts)", "event_ts"),
+        referrer STRING NOT NULL, app_version STRING""", "days(event_ts), category", "event_ts"),
     "order_lines": Table("""
         order_id STRING NOT NULL, line_no INT NOT NULL, ordered_at TIMESTAMP NOT NULL,
         customer_id BIGINT NOT NULL, product_id INT NOT NULL, category STRING NOT NULL,
         quantity INT NOT NULL, unit_price_ghs DECIMAL(12,2) NOT NULL,
         discount_ghs DECIMAL(12,2) NOT NULL, net_amount_ghs DECIMAL(12,2) NOT NULL,
         promo_code STRING, is_gift BOOLEAN NOT NULL, channel STRING NOT NULL,
-        city STRING NOT NULL, status STRING NOT NULL, exported_at TIMESTAMP NOT NULL""",
+        city STRING NOT NULL, status STRING NOT NULL, exported_at TIMESTAMP NOT NULL,
+        correction_reason STRING""",
                          "months(ordered_at)", "ordered_at"),
     "products": Table("""
         product_id INT NOT NULL, product_name STRING NOT NULL, category STRING NOT NULL,

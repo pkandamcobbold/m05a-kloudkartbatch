@@ -70,6 +70,7 @@ class Run:
 
     def extract(self):
         """Stage 1: check every file, and choose the ones this run needs."""
+        extract.require_known_places(self.raw_folder)
         self.files = {}
         for source in (CLICKSTREAM, ORDERS):
             files = extract.find_files(self.raw_folder, source)
@@ -122,6 +123,8 @@ class Run:
         self.write_quarantine(left_out, f"{self.scope.condition('month')} OR month IS NULL")
         self.log_cleaning()
         self.check_every_row_is_accounted_for("load", self.branch)
+        if not self.scope.is_full:
+            self.check_other_months_keep_their_files()
         checks.check_events(self.spark, self.log, "load", self.branch("events"), self.products,
                             self.scope.condition("event_ts"))
 
@@ -156,6 +159,16 @@ class Run:
                          rows_in=wanted, rows_out=kept, rows_rejected=left_out,
                          passed=wanted == kept + left_out)
 
+    def check_other_months_keep_their_files(self):
+        """Redoing one month must not write another month again, not even with the same rows."""
+        for table, time_column in DESTINATIONS.values():
+            before, after = (load.files_outside(self.spark, self.table(table), reference,
+                                                self.scope, time_column)
+                             for reference in ("main", load.BRANCH))
+            self.log.add("load", f"{table}: other months keep their files",
+                         passed=before == after,
+                         message=f"{len(before & after):,} of {len(before):,} files kept")
+
     def correct(self):
         """Stage 4: apply Finance's corrections on the branch, then check the order lines."""
         branch = self.branch("order_lines")
@@ -184,9 +197,12 @@ class Run:
         self.log.check("correct", "no line has two different corrections on one day",
                        checks.count_repeated_keys(
                            self.corrections, "order_id", "line_no", "raised_on"))
-        self.log.check("correct", "every correction is applied", corrections.count_not_applied(
+        self.log.check("correct", "every correction is applied, with its reason",
+                       corrections.count_not_applied(self.corrections, self.spark.table(branch)))
+        self.log.check("correct", "no other line has a reason", corrections.count_wrongly_marked(
             self.corrections, self.spark.table(branch)))
-        checks.check_order_lines(self.spark, self.log, "correct", branch, self.promotions)
+        checks.check_order_lines(self.spark, self.log, "correct", branch, self.promotions,
+                                 self.products)
         checks.check_purchases_match_orders(self.spark, self.log, "correct",
                                             self.branch("events"), branch, self.scope)
 

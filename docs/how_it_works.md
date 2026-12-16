@@ -28,7 +28,7 @@ To change the diagram, open [workflow.drawio](workflow.drawio) at app.diagrams.n
   those seconds, `run_log` shows that it started to publish and never completed. The pipeline then refuses any other
   month until the same command, or a full rebuild, has finished.
 - **One month or everything:** both use the same stages. A run for one month replaces only that month in `events`,
-  `order_lines` and `quarantine`. `promo_performance` is small and is always calculated again in full.
+  `order_lines` and `quarantine`, and stops if a file of another month would change. `promo_performance` is small and is always calculated again in full.
 - **One run at a time.** A run holds a lock on a file in the same volume as the tables, and a second run refuses to
   start. The operating system releases the lock when the program ends, also after a crash, so a dead run
   cannot block the next one.
@@ -105,6 +105,7 @@ places. "Required" means a row without the value is refused.
 | `channel`, `city` | string | yes | as exported |
 | `status` | string | yes | `pending`, `delivered`, `returned` or `cancelled`, as last exported (F-07) |
 | `exported_at` | timestamp | yes | which export the row came from |
+| `correction_reason` | string | corrected lines only | why Finance changed the discount, in Finance's words; the latest correction counts |
 
 ### `products` and `promotions`
 
@@ -196,9 +197,12 @@ one has the rule `complete`. A run without that last row did not finish.
 
 ## How the tables are stored
 
-`events` is split into files by day, and `order_lines` and `quarantine` by month. The other tables are small and are
-not split. Redoing a month replaces its whole date range.
-[ADR-002](../decisions/ADR-002-table-layout.md) explains why, with measurements.
+`events` is split into files by day and category, and `order_lines` and `quarantine` by month. The other tables are small and are
+not split. Redoing a month replaces its whole date range. [ADR-002](../decisions/ADR-002-table-layout.md) explains the split by
+time and [ADR-006](../decisions/ADR-006-recent-days-and-reasons.md) the split by category, both with measurements.
+
+The category and the column `correction_reason` came later. `python run.py upgrade history` added both to tables that were already in
+use, without a rebuild. It also works on hidden branches first. A run on tables that were not upgraded stops and says so.
 
 ## Checks that protect the design
 

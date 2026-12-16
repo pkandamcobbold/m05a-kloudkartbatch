@@ -1,5 +1,5 @@
 Command      spark-submit reporting/corrections_effect.py
-Started      2026-12-16 09:24:48 GMT
+Started      2026-12-16 21:51:56 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
 5,089,479 order lines, 1,884 with another discount than before.
@@ -20,5 +20,5 @@ FS2603A, shop: net_revenue_ghs                          1,767,908.44        1,58
 FS2603A, shop: ordinary_net_revenue_ghs                   735,934.70          735,934.70              0.00
 --- measurement
 Result       finished
-Time         129.4 s
-Peak memory  3,342 MiB
+Time         74.1 s
+Peak memory  4,009 MiB

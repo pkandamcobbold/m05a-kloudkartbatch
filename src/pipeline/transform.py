@@ -89,7 +89,8 @@ def clean_order_lines(raw, products, scope, fixes=ORDER_LINE_FIXES):
         best_copy_first=[F.desc(column) for column in ("exported_at", *ROW_ID)])
     return cleaned._replace(kept=cleaned.kept.withColumns({
         "customer_id": F.expr("CAST(customer_id AS BIGINT)"),
-        "net_amount_ghs": F.expr(f"CAST({NET_AMOUNT} AS DECIMAL(12,2))")}))
+        "net_amount_ghs": F.expr(f"CAST({NET_AMOUNT} AS DECIMAL(12,2))"),
+        "correction_reason": F.lit(None).cast("string")}))  # stage 4 fills it in
 
 
 def clean(rows, products, scope, fixes, source, time_column, key, best_copy_first, copy_reason):

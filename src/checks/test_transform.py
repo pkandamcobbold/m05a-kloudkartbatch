@@ -3,14 +3,16 @@
 Run through `python run.py test`.
 """
 
+import tempfile
 import unittest
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
 from pyspark.sql import SparkSession
 
-from pipeline import checks, corrections, promotions
+from pipeline import checks, corrections, extract, promotions
 from pipeline.config import PipelineError, Scope
 from pipeline.contracts import CLICKSTREAM, CORRECTIONS, ORDERS, PRODUCTS, spark_schema
 from pipeline.transform import clean_events, clean_order_lines
@@ -173,6 +175,69 @@ class CleaningTest(SparkTest):
             "F-09 turn pesewas into cedis": 1, "F-10 empty guest number 0": 1})
 
 
+class ChangedValuesTest(SparkTest):
+    """Columns can keep their name and type while their values change their meaning."""
+
+    def broken_rules(self, problems):
+        return {rule for rule, rows in problems.items() if rows}
+
+    def check_line(self, price, discount, reason=None):
+        """Check one line of 2 phones at 900.00 each, in a sale of 20 percent."""
+        products = self.spark.sql("SELECT 1 AS product_id, 900.00BD AS list_price_ghs")
+        calendar = self.spark.sql("SELECT 'SALE' AS promo_code, 20 AS discount_pct")
+        lines = self.spark.createDataFrame([(
+            1, 2, Decimal(price), Decimal(discount), 2 * Decimal(price) - Decimal(discount),
+            "SALE", False, "web", "pending", moment("2026-03-17"), reason)],
+            "product_id INT, quantity INT, unit_price_ghs DECIMAL(12,2), "
+            "discount_ghs DECIMAL(12,2), net_amount_ghs DECIMAL(12,2), promo_code STRING, "
+            "is_gift BOOLEAN, channel STRING, status STRING, ordered_at TIMESTAMP, "
+            "correction_reason STRING")
+        return self.broken_rules(checks.problems_in_order_lines(lines, calendar, products))
+
+    def test_a_normal_line_breaks_no_rule(self):
+        self.assertEqual(self.check_line("900.00", "360.00"), set())
+
+    def test_order_prices_in_another_unit_are_found(self):
+        far = {"every paid price is near the catalogue price"}
+        self.assertEqual(self.check_line("90000.00", "36000.00"), far)  # pesewas
+        self.assertEqual(self.check_line("9.00", "3.60"), far)
+
+    def test_a_discount_must_match_its_promotion_unless_finance_changed_it(self):
+        unexpected = {"every discount is the promised one, or Finance's"}
+        self.assertEqual(self.check_line("900.00", "20.00"), unexpected)  # the percentage
+        self.assertEqual(self.check_line("900.00", "0.00"), unexpected)
+        self.assertEqual(self.check_line("900.00", "400.00", "customer complaint"), set())
+
+    def test_event_prices_in_another_unit_are_found(self):
+        products = self.spark.sql("SELECT 1 AS product_id, 900.00BD AS list_price_ghs")
+        for price, broken in (("540.00", set()), ("0.00", set()),
+                              ("9.00", {"every paid price is near the catalogue price"})):
+            events = self.spark.createDataFrame(
+                [("view", 1, "Electronics", Decimal(price), None, moment("2026-03-17"))],
+                "event_type STRING, product_id INT, category STRING, price_ghs DECIMAL(12,2), "
+                "order_id STRING, event_ts TIMESTAMP")
+            self.assertEqual(self.broken_rules(checks.problems_in_events(events, products)),
+                             broken)
+
+
+class MisplacedFilesTest(unittest.TestCase):
+    def test_a_file_that_no_stage_would_read_stops_the_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            known = ["orders/export_date=2026-03-02/part-00000.parquet",
+                     "corrections/finance_corrections.csv"]
+            for name in known:
+                Path(folder, name).parent.mkdir(parents=True)
+                Path(folder, name).touch()
+            extract.require_known_places(Path(folder))
+            for name in ("part-00001.parquet", "corrections/finance_corrections_2.csv",
+                         "orders_new/part-00000.parquet"):
+                Path(folder, name).parent.mkdir(exist_ok=True)
+                Path(folder, name).touch()
+                with self.assertRaisesRegex(PipelineError, name):
+                    extract.require_known_places(Path(folder))
+                Path(folder, name).unlink()
+
+
 class CorrectionsTest(SparkTest):
     """One order line with a discount of 30, and the corrections Finance sends for it."""
 
@@ -213,6 +278,28 @@ class CorrectionsTest(SparkTest):
                          for line in (1, 2))
         known = corrections.add_stored(second, first.unionByName(second))
         self.assertEqual(sorted(row.line_no for row in known.collect()), [1, 2])
+
+    def test_the_latest_correction_gives_the_reason(self):
+        known = self.spark.createDataFrame(
+            [("o1", 1, moment("2026-08-18").date(), Decimal(25), "first reason"),
+             ("o1", 1, moment("2026-09-18").date(), Decimal(20), "second reason")],
+            "order_id STRING, line_no INT, raised_on DATE, "
+            "correct_discount_ghs DECIMAL(12,2), reason STRING")
+        self.assertEqual(corrections.latest_per_line(known).first().latest_reason,
+                         "second reason")
+
+    def test_a_line_must_say_why_it_was_corrected_and_only_then(self):
+        known = self.spark.createDataFrame(
+            [("o1", line, moment("2026-09-18").date(), Decimal(20), "why") for line in (1, 2)],
+            "order_id STRING, line_no INT, raised_on DATE, "
+            "correct_discount_ghs DECIMAL(12,2), reason STRING")
+        lines = self.spark.createDataFrame(
+            [("o1", line, moment("2026-03-17"), Decimal(20), reason)
+             for line, reason in ((1, "why"), (2, None), (3, None), (4, "why"))],
+            "order_id STRING, line_no INT, ordered_at TIMESTAMP, discount_ghs DECIMAL(12,2), "
+            "correction_reason STRING")
+        self.assertEqual(corrections.count_not_applied(known, lines), 1)  # line 2
+        self.assertEqual(corrections.count_wrongly_marked(known, lines), 1)  # line 4
 
     def test_two_different_corrections_on_one_day_are_found(self):
         used, _ = self.apply((1, "2026-09-18", 20), (1, "2026-09-18", 25))

@@ -1,0 +1,14 @@
+Command      spark-submit pipeline/upgrade.py --dataset history
+Started      2026-12-16 22:34:43 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+22:34:56  ok    run        started  (upgrade)
+22:35:04  ok    upgrade    order_lines: say why a line was corrected  (changed 0; 24 of 24 files kept)
+22:35:06  ok    upgrade    every correction is applied, with its reason
+22:35:06  ok    upgrade    no other line has a reason
+22:35:10  ok    upgrade    events: the last 90 days are split by category already
+22:35:11  ok    run        complete
+--- measurement
+Result       finished
+Time         27.9 s
+Peak memory  1,880 MiB

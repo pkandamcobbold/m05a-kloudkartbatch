@@ -5,6 +5,8 @@ from pyspark.sql import functions as F
 
 REPEATED, UNMATCHED = "repeated correction", "no such order line"
 LINE = ["order_id", "line_no"]
+NOT_APPLIED = ("discount_ghs IS DISTINCT FROM correct "
+               "OR correction_reason IS DISTINCT FROM latest_reason")
 RAW_FILE = "corrections/finance_corrections.csv"
 
 
@@ -15,7 +17,7 @@ def lines_named_by(corrections, order_lines):
     """
     named = F.broadcast(corrections.select(*LINE).distinct())
     return (order_lines.join(named, LINE, "left_semi")
-            .select(*LINE, "ordered_at", "discount_ghs").localCheckpoint())
+            .select(*LINE, "ordered_at", "discount_ghs", "correction_reason").localCheckpoint())
 
 
 def sort_corrections(raw, lines):
@@ -61,23 +63,25 @@ def add_old_discounts(usable, lines, stored_corrections, in_scope):
 
 def latest_per_line(corrections):
     return corrections.groupBy(*LINE).agg(
-        F.max_by("correct_discount_ghs", "raised_on").alias("correct"))
+        F.max_by("correct_discount_ghs", "raised_on").alias("correct"),
+        F.max_by("reason", "raised_on").alias("latest_reason"))
 
 
 def apply_corrections(spark, corrections, lines, order_lines):
-    """Give every corrected line its latest discount. Return how many lines changed.
+    """Give every corrected line its latest discount and reason. Return how many lines changed.
 
     Only lines that are still wrong go into the update, so a month without a new correction
     keeps its files.
     """
     changes = (latest_per_line(corrections).join(lines, LINE)
-               .where("discount_ghs <> correct").select(*LINE, "correct").localCheckpoint())
+               .where(NOT_APPLIED).select(*LINE, "correct", "latest_reason").localCheckpoint())
     count = changes.count()
     if count:
         changes.createOrReplaceTempView("changes")
         spark.sql(f"""MERGE INTO {order_lines} AS line USING changes
             ON line.order_id = changes.order_id AND line.line_no = changes.line_no
             WHEN MATCHED THEN UPDATE SET discount_ghs = changes.correct,
+                correction_reason = changes.latest_reason,
                 net_amount_ghs = line.quantity * line.unit_price_ghs - changes.correct""")
     return count
 
@@ -85,4 +89,10 @@ def apply_corrections(spark, corrections, lines, order_lines):
 def count_not_applied(corrections, order_lines):
     return (latest_per_line(corrections)
             .join(lines_named_by(corrections, order_lines), LINE, "left")
-            .where("discount_ghs IS DISTINCT FROM correct").count())
+            .where(NOT_APPLIED).count())
+
+
+def count_wrongly_marked(corrections, order_lines):
+    """Count the lines that give a reason, although Finance never corrected them."""
+    return (order_lines.where("correction_reason IS NOT NULL")
+            .join(F.broadcast(corrections), LINE, "left_anti").count())

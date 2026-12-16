@@ -1,5 +1,5 @@
 Command      spark-submit reporting/promotion_results.py
-Started      2026-12-16 09:24:30 GMT
+Started      2026-12-16 21:53:11 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
 In the promotion's own category. 'ordinary' is the mean of the same hours on 'days' ordinary days.
@@ -162,5 +162,5 @@ FS2609C     2026-09-20     4         84,560    13,484.75         11,014     1,83
 
 --- measurement
 Result       finished
-Time         17.1 s
-Peak memory  600 MiB
+Time         13.3 s
+Peak memory  579 MiB

@@ -2,7 +2,8 @@
 
 **Status:** done.
 
-**Related decisions:** [ADR-003](../../decisions/ADR-003-duplicates-and-corrections.md)
+**Related decisions:** [ADR-003](../../decisions/ADR-003-duplicates-and-corrections.md). The reason on each line came
+later, in [fix record 06](06_requirements_change.md)
 
 ## The problem
 
@@ -32,6 +33,7 @@ from [src/pipeline/corrections.py](../../src/pipeline/corrections.py):
 MERGE INTO order_lines AS line USING changes
 ON line.order_id = changes.order_id AND line.line_no = changes.line_no
 WHEN MATCHED THEN UPDATE SET discount_ghs = changes.correct,
+    correction_reason = changes.latest_reason,
     net_amount_ghs = line.quantity * line.unit_price_ghs - changes.correct
 ```
 
@@ -74,7 +76,8 @@ For example, for a made-up line of 2 shirts at GHS 100.00 each, at 25% off:
 ## How we know it's right
 
 - Exactly 1,884 order lines have another discount than before. Each one matches the old and the new discount
-  in the table `corrections`, and no line changed in any other way.
+  in the table `corrections`, and no line changed in any other way, except that the corrected ones now give
+  Finance's reason.
 - The 7 rows that were not used are in `quarantine` with a reason: 1,891 = 1,884 + 7.
 - Two different corrections for one line on one day stop the run. Nothing in the data says which is right.
 - **A limit:** a correction cannot be withdrawn by leaving it out of the next list. Finance must send a new one with a
@@ -84,7 +87,7 @@ For example, for a made-up line of 2 shirts at GHS 100.00 each, at 25% off:
 ## How to reproduce
 
 ```bash
-python run.py rebuild history       # you should see "every correction is applied" marked ok
+python run.py rebuild history       # you should see "every correction is applied, with its reason" marked ok
 python run.py corrections-effect    # you should see the table above (about 2 minutes)
 ```
 

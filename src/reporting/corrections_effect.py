@@ -24,7 +24,8 @@ def main():
              .config("spark.sql.session.timeZone", "UTC").getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
     unchanged = [name for name in spark.table(AFTER).columns
-                 if name not in ("order_id", "line_no", "discount_ghs", "net_amount_ghs")]
+                 if name not in ("order_id", "line_no", "discount_ghs", "net_amount_ghs",
+                                 "correction_reason")]
 
     def others(side):
         """List every column that a correction must not change. A missing line differs too."""

@@ -1,8 +1,12 @@
 Command      spark-submit checks/test_transform.py
-Started      2026-12-16 09:28:09 GMT
+Started      2026-12-16 22:33:51 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
 test_bad_promotions_are_found (__main__.CalendarTest.test_bad_promotions_are_found) ... ok
+test_a_discount_must_match_its_promotion_unless_finance_changed_it (__main__.ChangedValuesTest.test_a_discount_must_match_its_promotion_unless_finance_changed_it) ... ok
+test_a_normal_line_breaks_no_rule (__main__.ChangedValuesTest.test_a_normal_line_breaks_no_rule) ... ok
+test_event_prices_in_another_unit_are_found (__main__.ChangedValuesTest.test_event_prices_in_another_unit_are_found) ... ok
+test_order_prices_in_another_unit_are_found (__main__.ChangedValuesTest.test_order_prices_in_another_unit_are_found) ... ok
 test_a_gift_is_marked_and_has_no_promotion_code (__main__.CleaningTest.test_a_gift_is_marked_and_has_no_promotion_code) ... ok
 test_a_resent_event_is_kept_once (__main__.CleaningTest.test_a_resent_event_is_kept_once) ... ok
 test_both_platforms_give_prices_in_cedis (__main__.CleaningTest.test_both_platforms_give_prices_in_cedis) ... ok
@@ -20,18 +24,21 @@ test_the_newest_export_of_an_order_line_is_kept (__main__.CleaningTest.test_the_
 test_every_day_of_a_comparable_period_is_ordinary (__main__.ComparableDaysTest.test_every_day_of_a_comparable_period_is_ordinary)
 A sale over midnight is not compared with a night whose second day had a sale. ... ok
 test_a_line_corrected_by_an_earlier_run_keeps_its_first_discount (__main__.CorrectionsTest.test_a_line_corrected_by_an_earlier_run_keeps_its_first_discount) ... ok
+test_a_line_must_say_why_it_was_corrected_and_only_then (__main__.CorrectionsTest.test_a_line_must_say_why_it_was_corrected_and_only_then) ... ok
 test_a_shorter_list_keeps_the_corrections_of_earlier_runs (__main__.CorrectionsTest.test_a_shorter_list_keeps_the_corrections_of_earlier_runs) ... ok
 test_each_correction_keeps_the_discount_before_it (__main__.CorrectionsTest.test_each_correction_keeps_the_discount_before_it) ... ok
 test_repeated_and_unmatched_corrections_are_left_out (__main__.CorrectionsTest.test_repeated_and_unmatched_corrections_are_left_out) ... ok
+test_the_latest_correction_gives_the_reason (__main__.CorrectionsTest.test_the_latest_correction_gives_the_reason) ... ok
 test_two_different_corrections_on_one_day_are_found (__main__.CorrectionsTest.test_two_different_corrections_on_one_day_are_found) ... ok
+test_a_file_that_no_stage_would_read_stops_the_run (__main__.MisplacedFilesTest.test_a_file_that_no_stage_would_read_stops_the_run) ... ok
 test_a_month_ends_where_the_next_begins (__main__.ScopeTest.test_a_month_ends_where_the_next_begins) ... ok
 test_a_month_outside_the_history_is_refused (__main__.ScopeTest.test_a_month_outside_the_history_is_refused) ... ok
 
 ----------------------------------------------------------------------
-Ran 23 tests in 56.813s
+Ran 30 tests in 48.029s
 
 OK
 --- measurement
 Result       finished
-Time         60.7 s
-Peak memory  1,671 MiB
+Time         51.8 s
+Peak memory  1,474 MiB

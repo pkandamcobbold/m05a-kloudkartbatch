@@ -9,6 +9,10 @@ from pipeline.config import PERIOD_END, PERIOD_START
 from pipeline.promotions import EVERY_CATEGORY
 
 MAX_CLOCK_GAP_SECONDS = 60  # an order is recorded 5 to 59 seconds after its purchase (F-03)
+# The deepest discount in the calendar is 40%, so no real price is below 60% of the catalogue
+# price. A price under half of it, or above it, is probably in another unit. Gifts cost 0.
+LEAST_SHARE_OF_LIST_PRICE = "0.5BD"
+DISCOUNT_ROUNDING_GHS = "0.01BD"
 
 EVENT_RULES = {
     "every action has a known name":
@@ -19,6 +23,8 @@ EVENT_RULES = {
         "product_id IS NOT NULL AND category IS NULL",
     "every event price is between 0 and the list price":
         "price_ghs < 0 OR price_ghs > list_price_ghs",
+    "every paid price is near the catalogue price":
+        f"price_ghs > 0 AND price_ghs < list_price_ghs * {LEAST_SHARE_OF_LIST_PRICE}",
     "every purchase names its order":
         "event_type = 'purchase' AND order_id IS NULL",
     "every event is inside the two years":
@@ -29,8 +35,14 @@ ORDER_LINE_RULES = {
         "quantity < 1",
     "only gifts are free, and no price is negative":
         "unit_price_ghs < 0 OR (unit_price_ghs = 0) <> is_gift",
+    "every paid price is near the catalogue price":
+        "unit_price_ghs > 0 AND NOT unit_price_ghs BETWEEN "
+        f"list_price_ghs * {LEAST_SHARE_OF_LIST_PRICE} AND list_price_ghs",
     "every discount is between 0 and the full price":
         "discount_ghs < 0 OR discount_ghs > quantity * unit_price_ghs",
+    "every discount is the promised one, or Finance's":
+        "correction_reason IS NULL AND abs(discount_ghs - quantity * unit_price_ghs "
+        f"* coalesce(discount_pct, 0) / 100) > {DISCOUNT_ROUNDING_GHS}",
     "every net amount is the full price minus the discount":
         "net_amount_ghs <> quantity * unit_price_ghs - discount_ghs",
     "every status is known":
@@ -38,7 +50,7 @@ ORDER_LINE_RULES = {
     "every channel is known":
         "channel NOT IN ('app', 'web', 'whatsapp')",
     "every promotion code is in the calendar":
-        "promo_code IS NOT NULL AND calendar_code IS NULL",
+        "promo_code IS NOT NULL AND discount_pct IS NULL",
     "every order is inside the two years":
         f"ordered_at < DATE'{PERIOD_START}' OR ordered_at >= DATE'{PERIOD_END}'",
 }
@@ -68,24 +80,32 @@ def count_bad_promotions(promotions, products):
                    f"OR (known_category IS NULL AND category <> '{EVERY_CATEGORY}')").count())
 
 
+def problems_in_events(events, products):
+    prices = F.broadcast(products.select("product_id", "list_price_ghs"))
+    return count_problems(events.join(prices, "product_id", "left"), EVENT_RULES)
+
+
+def problems_in_order_lines(order_lines, promotions, products):
+    promised = F.broadcast(promotions.select("promo_code", "discount_pct"))
+    prices = F.broadcast(products.select("product_id", "list_price_ghs"))
+    return count_problems(order_lines.join(promised, "promo_code", "left")
+                          .join(prices, "product_id", "left"), ORDER_LINE_RULES)
+
+
 def check_events(spark, log, stage, events, products, condition):
     """Check the events that were written for the run's months."""
     written = spark.table(events).where(condition)
-    prices = F.broadcast(products.select("product_id", "list_price_ghs"))
-    for rule, problems in count_problems(written.join(prices, "product_id", "left"),
-                                         EVENT_RULES).items():
+    for rule, problems in problems_in_events(written, products).items():
         log.check(stage, rule, problems)
     totals = written.agg(F.count("*").alias("rows"),
                          F.count_distinct("event_id").alias("ids")).first()
     log.check(stage, "no event is repeated", totals.rows - totals.ids)
 
 
-def check_order_lines(spark, log, stage, order_lines, promotions):
+def check_order_lines(spark, log, stage, order_lines, promotions, products):
     """Check all order lines, because a correction can change a line of any month."""
     written = spark.table(order_lines)
-    calendar = F.broadcast(promotions.selectExpr("promo_code", "promo_code AS calendar_code"))
-    for rule, problems in count_problems(written.join(calendar, "promo_code", "left"),
-                                         ORDER_LINE_RULES).items():
+    for rule, problems in problems_in_order_lines(written, promotions, products).items():
         log.check(stage, rule, problems)
     log.check(stage, "no order line is repeated",
               count_repeated_keys(written, "order_id", "line_no"))

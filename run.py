@@ -8,12 +8,15 @@ Commands:
   generate history  create the full two-year history
   rebuild DATASET   run the whole pipeline: raw exports to clean, published tables
   month YYYY-MM     process one month again, and leave the files of the others alone
+  upgrade DATASET   bring tables of an older version of this code up to date, without a rebuild
+  clean-up DATASET  remove at once what a killed run left behind
   maintain DATASET  join small files and remove old versions of the clean tables
   check DATASET     check the finished tables a second way
   test              test the cleaning rules on a few made-up rows
   rehearse          rehearse failures on the practice data: a killed run, two runs at
-                    once, a changed column
+                    once, a changed column, a stopped upgrade
   runs DATASET      list the latest runs, and how each one ended
+  versions DATASET  show from each table's own history what readers saw
   rollback RUN_ID DATASET
                     return all tables together to the version of an older run
   promotion-results show every promotion next to the same hours on ordinary days
@@ -32,6 +35,7 @@ Commands:
                     compare it with Spark's numbers too
   profile           run the profiling notebook from a fresh start and save its results
   layout-trial      compare monthly and daily files on three real months
+  recent-days-trial compare layouts for questions about the last 90 days, by day and category
   tuning-trial      change one setting at a time in the slowest step, and measure
   uneven-work       show what one customer number shared by all guests does to a question
   repeat-runs       time the rebuild and two months: one cold run and five warm ones
@@ -65,9 +69,10 @@ DATASET_SCALES = {
     "scale_3pct": "0.03",
 }
 PIPELINE_DATASETS = ["dev", "history", "triple"]  # the ones with clean tables
-PIPELINE_COMMANDS = ("rebuild", "month", "maintain", "check", "test", "rehearse", "fix-impact",
-                     "tuning-trial", "runs", "rollback", "promotion-results", "break-even",
-                     "corrections-effect", "uneven-work", "repeat-runs")
+PIPELINE_COMMANDS = ("rebuild", "month", "upgrade", "clean-up", "maintain", "check", "runs",
+                     "versions", "rollback", "test", "rehearse", "promotion-results",
+                     "break-even", "corrections-effect", "repeat-runs", "fix-impact",
+                     "tuning-trial", "uneven-work", "recent-days-trial")
 # How Java frees memory. This way stops the work for a moment but costs less in total, which suits
 # jobs that run for minutes. Measured in docs/runtime_report.md.
 JAVA_SETTINGS = "JDK_JAVA_OPTIONS=-XX:+UseParallelGC"
@@ -155,19 +160,27 @@ def pipeline_command(arguments):
     elif name == "month":
         spark_submit(f"month_{arguments.month}_{dataset}", "pipeline/main.py", "--dataset", dataset,
                      "--month", arguments.month)
+    elif name == "upgrade":
+        spark_submit(f"upgrade_{dataset}", "pipeline/upgrade.py", "--dataset", dataset)
+    elif name == "clean-up":
+        spark_submit(f"clean_up_{dataset}", "pipeline/maintain.py", "--dataset", dataset,
+                     "--after-failure")
     elif name == "maintain":
         spark_submit(f"maintain_{dataset}", "pipeline/maintain.py", "--dataset", dataset)
     elif name == "check":
         spark_submit(f"check_{dataset}", "checks/verify_tables.py", "--dataset", dataset)
     elif name == "runs":
         spark_submit(f"runs_{dataset}", "pipeline/recover.py", "--dataset", dataset)
+    elif name == "versions":
+        spark_submit(f"versions_{dataset}", "pipeline/recover.py", "--dataset", dataset,
+                     "--versions")
     elif name == "rollback":
         spark_submit(f"rollback_{dataset}", "pipeline/recover.py", "--dataset", dataset,
                      "--roll-back-to", arguments.run_id)
     elif name == "test":
         spark_submit("test", "checks/test_transform.py")
     elif name == "rehearse":
-        spark_submit("rehearse", "checks/rehearse_failures.py")
+        spark_submit("rehearse", "--driver-memory", "1g", "checks/rehearse_failures.py")
     elif name == "fix-impact":
         spark_submit("fix_impact", "experiments/fix_impact.py")
     elif name == "promotion-results":
@@ -178,6 +191,8 @@ def pipeline_command(arguments):
         spark_submit("corrections_effect", "reporting/corrections_effect.py")
     elif name == "tuning-trial":
         spark_submit("tuning_trial", "experiments/tuning_trial.py")
+    elif name == "recent-days-trial":
+        spark_submit("recent_days_trial", "experiments/recent_days_trial.py")
     elif name == "uneven-work":
         spark_submit("uneven_work", "experiments/uneven_work.py")
     elif name == "repeat-runs":
@@ -311,6 +326,10 @@ def main():
     month_parser = commands.add_parser("month", help="process one month again")
     month_parser.add_argument("month", metavar="YYYY-MM")
     month_parser.add_argument("dataset", nargs="?", choices=PIPELINE_DATASETS, default="history")
+    upgrade_parser = commands.add_parser("upgrade", help="update tables of an older version")
+    upgrade_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
+    clean_up_parser = commands.add_parser("clean-up", help="remove what a killed run left")
+    clean_up_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
     maintain_parser = commands.add_parser("maintain", help="tidy the clean tables")
     maintain_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
     check_parser = commands.add_parser("check", help="check the finished tables a second way")
@@ -319,6 +338,8 @@ def main():
     commands.add_parser("rehearse", help="rehearse failures on the practice data")
     runs_parser = commands.add_parser("runs", help="list the latest runs of the pipeline")
     runs_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
+    versions_parser = commands.add_parser("versions", help="show each table's own history")
+    versions_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
     rollback_parser = commands.add_parser("rollback", help="return all tables to an older run")
     rollback_parser.add_argument("run_id")
     rollback_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
@@ -331,6 +352,7 @@ def main():
     duckdb_parser.add_argument("dataset", choices=DATASET_SCALES)
     commands.add_parser("profile", help="rerun the profiling notebook")
     commands.add_parser("layout-trial", help="compare monthly and daily files")
+    commands.add_parser("recent-days-trial", help="compare layouts for the last 90 days")
     commands.add_parser("promotion-results", help="show promotions and ordinary days")
     commands.add_parser("break-even", help="show below which cost each promotion paid")
     commands.add_parser("corrections-effect", help="show figures before and after Finance's list")
