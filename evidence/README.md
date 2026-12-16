@@ -122,3 +122,12 @@ run `python run.py comparison-trial`.
 - **Middle error** means that half of the predictions were closer than this, and half were further away.
 - **These are not the final promotion figures.** Finance's corrections are not applied, and the pipeline will
   calculate them again.
+
+## Corrections
+
+[correction_trial.txt](correction_trial.txt) shows how corrections are applied, published and kept, on a temporary
+table of three made-up rows. Run on 16 December 2026, with 4 CPUs and 6,144 MiB. To repeat it, run
+`python run.py correction-trial`.
+
+- **The decision** is in [ADR-003](../decisions/ADR-003-duplicates-and-corrections.md).
+- **It proves behaviour, not speed.** Three rows say nothing about how long the real tables take.

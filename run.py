@@ -19,6 +19,7 @@ Commands:
   profile           run the profiling notebook from a fresh start and save its results
   layout-trial      compare monthly and daily files on three real months
   comparison-trial  find out which ordinary days a promotion should be compared with
+  correction-trial  try how corrections are applied, published and kept, on three rows
 
 Every command adds one line to logs/run.log: when it started (GMT), how long it
 took and how it ended.
@@ -174,6 +175,13 @@ def comparison_trial():
                         "spark-submit", "experiments/comparison_trial.py")
 
 
+def correction_trial():
+    compose_to_evidence("correction_trial.txt",
+                        "exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+                        "python", "experiments/measure_command.py",
+                        "spark-submit", "experiments/correction_trial.py")
+
+
 def new_report(engine, dataset):
     """Return the report's file name, after removing an earlier report and its comparisons."""
     report_csv = f"{engine}_report_{dataset}.csv"
@@ -220,6 +228,7 @@ def main():
     commands.add_parser("profile", help="rerun the profiling notebook")
     commands.add_parser("layout-trial", help="compare monthly and daily files")
     commands.add_parser("comparison-trial", help="test how to choose comparable ordinary days")
+    commands.add_parser("correction-trial", help="try how corrections are applied and kept")
     arguments = parser.parse_args()
 
     started_at = datetime.now(timezone.utc)
@@ -244,6 +253,8 @@ def main():
             layout_trial()
         elif arguments.command == "comparison-trial":
             comparison_trial()
+        elif arguments.command == "correction-trial":
+            correction_trial()
         outcome = "ok"
     except SystemExit as failure:
         # The code is a number from docker, or a message from this script.
