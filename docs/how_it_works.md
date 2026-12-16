@@ -15,11 +15,11 @@ full history of cohort `cohort_1` must give. They come from the reconciliation i
 | `order_lines` | one product line of one order | `order_id`, `line_no` | 5,089,479 |
 | `products` | one product of the catalogue | `product_id` | 1,200 |
 | `promotions` | one promotion of the calendar | `promo_code` | 74 |
-| `promo_performance` | one promotion and its results | `promo_code` | 74 |
+| `promo_performance` | one promotion, seen in its own category or in the whole shop | `promo_code`, `scope` | 148 |
 | `quarantine` | one raw row that was left out, and why | `source`, `row_key`, `reason` | 650,896 |
 | `run_log` | one check or rule in one run | `run_id`, `stage`, `rule` | grows with every run |
 
-The quarantine count is 429,495 resent events + 583 events outside the two years + 220,811 older copies of order
+`promo_performance` has 148 rows because each of the 74 promotions has two results (74 × 2). The quarantine count is 429,495 resent events + 583 events outside the two years + 220,811 older copies of order
 lines + 2 repeated corrections + 5 corrections that match no order.
 
 Times are UTC, which is also the time in Ghana. Money is in Ghana cedis, stored as exact decimals with two
@@ -68,8 +68,21 @@ and end become timestamps named `starts_at` and `ends_at`. A category of `ALL` m
 
 ### `promo_performance`
 
-One row per promotion. Its columns depend on what counts as a comparable ordinary day, which ADR-005 will
-decide.
+Each promotion has two rows, because a promotion can gain in its own category and still lower the revenue of the
+shop. [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md) explains the comparison and its tests.
+
+| Column | Type | Required | Meaning |
+|---|---|---|---|
+| `promo_code` | string | yes | key, part 1 |
+| `scope` | string | yes | key, part 2: `category` or `shop`. The two rows of a Black Friday are equal, because it covers every category |
+| `comparable_days` | integer | yes | how many ordinary days it is compared with, normally 4 |
+| `views`, `cart_adds`, `purchases` | long | yes | actions during the promotion; free gifts are not purchases (F-13) |
+| `orders` | long | yes | different orders with at least one line that is neither cancelled nor a gift |
+| `net_revenue_ghs` | decimal(18,2) | yes | sum of `net_amount_ghs`; cancelled lines are left out, pending and returned ones are counted |
+| `ordinary_views`, `ordinary_cart_adds`, `ordinary_purchases`, `ordinary_orders`, `ordinary_net_revenue_ghs` | decimal(18,2) | yes | the mean of the same hours on the comparable days |
+| `discount_ghs` | decimal(18,2) | yes | discounts given on the lines counted in the revenue |
+| `lines_without_code` | long | yes | order lines counted here that carry no promotion code (F-06) |
+| `large_account_revenue_ghs`, `ordinary_large_account_revenue_ghs` | decimal(18,2) | yes | the large account's revenue, which is in none of the other columns (F-04) |
 
 ### `quarantine`
 

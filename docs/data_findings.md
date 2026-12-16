@@ -126,7 +126,9 @@ that looks normal ranks above one that looks odd.
 - **Effect on the client's number:** the analyst's report counts these lines, because it picks them by time and
   category. If the
   shoppers did get the discount, revenue is too high. If they did not, they paid more than they saw.
-- **What I did about it:** planned: agree one definition in ADR-005 and report the size of the difference.
+- **What I did about it:** planned: count every line by its time and category, with or without a code,
+  and show the lines without one in their own column
+  ([ADR-005](../decisions/ADR-005-comparable-ordinary-days.md)).
 - **Residual risk:** high. The data cannot explain it.
 
 ### F-07: order statuses are not final — Severity: Medium

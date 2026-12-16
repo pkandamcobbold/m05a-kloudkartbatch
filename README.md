@@ -165,6 +165,17 @@ about 13 minutes on the test laptop. You should see `All layouts gave the same a
 results are saved in `evidence/layout_trial.txt`, and
 [ADR-002](decisions/ADR-002-table-layout.md) explains the choice.
 
+## Test the comparison with ordinary days
+
+```bash
+python run.py comparison-trial
+```
+
+This tests four ways to choose the ordinary days a promotion is compared with. It took about 5 minutes on the
+test laptop. You should see a table of errors for the four methods. The results are saved in
+`evidence/comparison_trial.txt`, and [ADR-005](decisions/ADR-005-comparable-ordinary-days.md) explains the
+choice.
+
 ## The raw data
 
 Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
@@ -206,6 +217,8 @@ m05a-kloudkartbatch/
     experiments/stage_metrics.py
                                 prints the Spark UI's figures for each stage
     experiments/layout_trial.py compares monthly and daily files for the events table
+    experiments/comparison_trial.py
+                                tests which ordinary days a promotion is compared with
     profiling/profile_sources.ipynb
                                 looks at every raw source, one check per section
   docs/data_findings.md         every problem in the raw data, ranked by risk to the decision
@@ -215,6 +228,8 @@ m05a-kloudkartbatch/
                                 why the analyst's report is killed, and what finishes
   decisions/                    one record per design decision
     ADR-002-table-layout.md     how the tables are split into files
+    ADR-005-comparable-ordinary-days.md
+                                which days a promotion is compared with
   evidence/                     saved measurements
     README.md                   index, with the results in tables
     pandas_scale_1pct.txt       the analyst's script at 1% of the real volume
@@ -231,6 +246,7 @@ m05a-kloudkartbatch/
     duckdb_vs_spark_dev.txt     DuckDB's numbers against Spark's at 2%
     duckdb_vs_spark_history.txt DuckDB's numbers against Spark's at 100%
     layout_trial.txt            three file layouts compared on three months
+    comparison_trial.txt        four ways to choose ordinary days, tested
 ```
 
 `run.py` also writes `logs/run.log` on your computer: one line per command with its start time
