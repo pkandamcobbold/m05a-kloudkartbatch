@@ -111,3 +111,14 @@ each layout twice, in opposite orders. To repeat it, run `python run.py layout-t
 - **MiB read** is everything Spark's Java process read during one query, from Linux's own counter.
 - **Writing times include reading the raw files**, so they do not show the cost of writing alone.
 - **Times vary between runs.** Finding a two-hour period in monthly files took 0.84 s and 0.77 s.
+
+## Comparable ordinary days
+
+[comparison_trial.txt](comparison_trial.txt) tests how well four methods predict hours in which no promotion ran, on the
+full history. Run on 16 December 2026, with 4 CPUs and 6,144 MiB. Two runs gave the same figures. To repeat it,
+run `python run.py comparison-trial`.
+
+- **The tables and the decision** are in [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md).
+- **Middle error** means that half of the predictions were closer than this, and half were further away.
+- **These are not the final promotion figures.** Finance's corrections are not applied, and the pipeline will
+  calculate them again.

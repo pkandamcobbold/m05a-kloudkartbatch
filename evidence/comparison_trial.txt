@@ -1,0 +1,61 @@
+Command      spark-submit experiments/comparison_trial.py
+Started      2026-12-16 00:08:21 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+Revenue is the full price minus the discount, in GHS. Order lines and revenue leave out
+cancelled lines, free gifts and the one large account.
+
+--- ordinary days: views by weekday, 100 = average
+Mon 98  Tue 96  Wed 97  Thu 99  Fri 109  Sat 115  Sun 87
+
+--- ordinary days: views and order lines per day, in chosen months
+2024-10     73,426   4,368
+2024-11     75,918   4,557
+2024-12    112,913   6,738
+2025-01     75,421   4,482
+2025-11    103,725   6,147
+2025-12    155,526   9,258
+2026-01    102,479   6,113
+2026-09    125,855   7,537
+
+--- middle error in percent, all dates
+                                      tests  order lines  revenue  revenue, whole shop  views
+A. the day before                      2368         11.1     15.8                 11.9    6.6
+B. same weekday, 2 weeks each side     2657          7.7     12.3                  9.2    3.4
+B. same weekday, 4 nearest in season   2657          7.3     11.3                  8.4    3.2
+C. all ordinary days                   2657         16.4     18.0                 13.8   14.9
+
+--- middle error in percent, 15 November to 15 January only
+                                      tests  order lines  revenue  revenue, whole shop  views
+A. the day before                       357         11.9     16.0                 12.3    7.0
+B. same weekday, 2 weeks each side      421         18.7     20.2                 19.0   19.2
+B. same weekday, 4 nearest in season    421         11.5     14.3                 11.5   10.6
+C. all ordinary days                    421         22.9     23.9                 25.0   24.1
+
+--- comparable days found per promotion
+4 days: 71 promotions
+3 days: 3 promotions
+
+--- two-hour sales, as percent of comparable ordinary days
+views        own category  2,195   other categories   94   own category, rest of the day  100   next 3 days  101
+order lines  own category  2,309   other categories   19   own category, rest of the day  100   next 3 days  101
+revenue      own category  2,657   other categories   29   own category, rest of the day   99   next 3 days  100
+
+--- revenue compared with ordinary days, by category of the sale (ALL = Black Friday)
+                         sales   own category     whole shop  shop below  middle sale,
+                                    extra GHS      extra GHS    ordinary   shop, times
+ALL                          2     14,926,873     14,926,873           0          2.60
+Appliances                  18    203,046,973    196,015,688           0         10.61
+Fashion                     18     14,322,568      5,880,681           1          1.42
+Groceries                   23      4,862,220     -2,014,347          20          0.60
+Phones and Accessories      13     43,764,250     39,837,839           0          4.48
+
+--- Black Friday revenue, in times an ordinary day, by method
+BLACKFRI24  B. same weekday, 2 weeks each side     1.90   (15 Nov, 22 Nov, 06 Dec, 13 Dec)
+BLACKFRI24  B. same weekday, 4 nearest in season   2.52   (01 Nov, 08 Nov, 15 Nov, 22 Nov)
+BLACKFRI25  B. same weekday, 2 weeks each side     1.81   (14 Nov, 05 Dec, 12 Dec)
+BLACKFRI25  B. same weekday, 4 nearest in season   2.68   (24 Oct, 07 Nov, 14 Nov, 02 Jan)
+--- measurement
+Result       finished
+Time         285.6 s
+Peak memory  3,300 MiB

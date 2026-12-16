@@ -18,6 +18,7 @@ Commands:
                     compare it with Spark's numbers too
   profile           run the profiling notebook from a fresh start and save its results
   layout-trial      compare monthly and daily files on three real months
+  comparison-trial  find out which ordinary days a promotion should be compared with
 
 Every command adds one line to logs/run.log: when it started (GMT), how long it
 took and how it ended.
@@ -166,6 +167,13 @@ def layout_trial():
                         "spark-submit", "experiments/layout_trial.py")
 
 
+def comparison_trial():
+    compose_to_evidence("comparison_trial.txt",
+                        "exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+                        "python", "experiments/measure_command.py",
+                        "spark-submit", "experiments/comparison_trial.py")
+
+
 def new_report(engine, dataset):
     """Return the report's file name, after removing an earlier report and its comparisons."""
     report_csv = f"{engine}_report_{dataset}.csv"
@@ -211,6 +219,7 @@ def main():
     duckdb_parser.add_argument("dataset", choices=DATASET_SCALES)
     commands.add_parser("profile", help="rerun the profiling notebook")
     commands.add_parser("layout-trial", help="compare monthly and daily files")
+    commands.add_parser("comparison-trial", help="test how to choose comparable ordinary days")
     arguments = parser.parse_args()
 
     started_at = datetime.now(timezone.utc)
@@ -233,6 +242,8 @@ def main():
             profile()
         elif arguments.command == "layout-trial":
             layout_trial()
+        elif arguments.command == "comparison-trial":
+            comparison_trial()
         outcome = "ok"
     except SystemExit as failure:
         # The code is a number from docker, or a message from this script.
