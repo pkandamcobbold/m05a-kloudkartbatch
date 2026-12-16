@@ -1,7 +1,49 @@
 # How it works
 
-**Status:** design, 15 December 2026. The tables below are agreed on paper and are not built yet. The other
-parts of the pipeline are added here as they are designed.
+**Status:** design, 16 December 2026. Nothing on this page is built yet.
+
+## The workflow
+
+One run turns the raw exports into the clean tables, in seven stages.
+
+![Seven stages from the raw exports to the clean tables. Each stage's check is on the left, and the tables it writes are on the right.](workflow.svg)
+
+To change the diagram, open [workflow.drawio](workflow.drawio) at app.diagrams.net, then export it again as
+`workflow.svg`.
+
+| Stage | What it does | What a failure leaves behind |
+|---|---|---|
+| 1. Extract | reads each source with a fixed list of columns, and stops if a file has other columns or types | nothing has changed |
+| 2. Transform | applies the fixes for the findings in [data_findings.md](data_findings.md), and gives every row that is left out a reason | nothing has changed |
+| 3. Load on a branch | writes `events`, `order_lines` and `quarantine` to a branch, a hidden version of each table | hidden branches, which the next run removes before it starts |
+| 4. Correct | applies Finance's corrections to the branch of `order_lines` | the same |
+| 5. Publish | replaces the small tables (`products`, `promotions`, `corrections`), then shows each branch to readers in one step; a full rebuild first names the version before the corrections `before_corrections` | some tables may be new and others old |
+| 6. Measure promotions | fills `promo_performance` from the published tables | new tables, with the old promotion results |
+| 7. Reconcile | counts every raw row again, then marks the run as complete in `run_log` | new tables, but the run is not marked as complete |
+
+- **Every stage can be repeated.** After any failure, the same command is run again from the start.
+- **A run is finished only when `run_log` says so.** Until then, nobody should rely on the results of stages 5 to 7.
+- **One month or everything:** both use the same stages. A run for one month replaces only that month in `events`,
+  `order_lines` and `quarantine`. `promo_performance` is small and is always calculated again in full.
+- **One run at a time.** A run holds a lock on a file in the same volume as the tables, and a second run refuses to
+  start. The operating system releases the lock when the program ends, also after a crash, so a dead run
+  cannot block the next one. Phase 5 tests this.
+
+### Which files one month needs
+
+Files are named after the day or month they arrived, so a month is spread over more than its own files (F-12).
+
+| Source | Files read for one month | Why |
+|---|---|---|
+| Events, new platform | from the first day of the month to 7 days after its end | events arrive up to 4 days late, and the resent file was 7 days late |
+| Events, old platform | the folder of the month and the next one | events arrive up to 2.8 days late |
+| Orders | every export that covers the month | one export, or two for November 2025 (F-01) |
+| Corrections, products, promotions | everything | they are small |
+
+- These files also hold events of other months. They are counted in `run_log` as "belongs to another month", so
+  that the rows still add up: rows read = rows kept + rows left out + rows of other months.
+- An event that arrives later than 7 days would be missed by a run for one month, but not by a full rebuild. The
+  full rebuild writes the longest delay to `run_log`, and stops if it is more than 7 days.
 
 ## The clean tables
 
@@ -37,7 +79,7 @@ places. "Required" means a row without the value is refused.
 | `customer_id` | long | no | empty for a guest; `0` becomes empty (F-10) |
 | `product_id` | integer | except searches | must exist in `products` |
 | `category` | string | except searches | copied from `products` |
-| `price_ghs` | decimal(12,2) | except searches | the price shown; pesewas are divided by 100 (F-09) |
+| `price_ghs` | decimal(12,2) | except searches | the price shown; pesewas are divided by 100 (F-09). 0 means a free gift (F-13) |
 | `order_id` | string | purchases only | the order the purchase belongs to |
 | `device`, `city`, `referrer` | string | yes | as exported |
 | `app_version` | string | no | sent only by the new platform (F-14) |
@@ -64,8 +106,23 @@ places. "Required" means a row without the value is refused.
 
 ### `products` and `promotions`
 
-They keep the columns and types of the raw files. In `promotions`, the discount becomes an integer, and the start
-and end become timestamps named `starts_at` and `ends_at`. A category of `ALL` means every category.
+Every column is required in both tables.
+
+| `products` column | Type | Meaning |
+|---|---|---|
+| `product_id` | integer | key |
+| `product_name`, `category`, `subcategory`, `brand` | string | as in the catalogue |
+| `list_price_ghs` | decimal(12,2) | price before any discount |
+| `launched_on` | date | when the product went on sale |
+
+| `promotions` column | Type | Meaning |
+|---|---|---|
+| `promo_code` | string | key |
+| `promo_name` | string | as in the calendar |
+| `category` | string | the category on sale; `ALL` means every category |
+| `hero_product_id` | integer | the main product; must exist in `products` |
+| `discount_pct` | integer | the promised discount, in percent |
+| `starts_at`, `ends_at` | timestamp | the promotion runs from the start until just before the end |
 
 ### `corrections`
 
@@ -91,13 +148,17 @@ shop. [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md) explains the c
 | `promo_code` | string | yes | key, part 1 |
 | `scope` | string | yes | key, part 2: `category` or `shop`. The two rows of a Black Friday are equal, because it covers every category |
 | `comparable_days` | integer | yes | how many ordinary days it is compared with, normally 4 |
-| `views`, `cart_adds`, `purchases` | long | yes | actions during the promotion; free gifts are not purchases (F-13) |
+| `views`, `cart_adds`, `purchases` | long | yes | actions during the promotion; actions on free gifts, with a price of 0, are left out (F-13) |
 | `orders` | long | yes | different orders with at least one line that is neither cancelled nor a gift |
 | `net_revenue_ghs` | decimal(18,2) | yes | sum of `net_amount_ghs`; cancelled lines are left out, pending and returned ones are counted |
 | `ordinary_views`, `ordinary_cart_adds`, `ordinary_purchases`, `ordinary_orders`, `ordinary_net_revenue_ghs` | decimal(18,2) | yes | the mean of the same hours on the comparable days |
 | `discount_ghs` | decimal(18,2) | yes | discounts given on the lines counted in the revenue |
 | `lines_without_code` | long | yes | order lines counted here that carry no promotion code (F-06) |
-| `large_account_revenue_ghs`, `ordinary_large_account_revenue_ghs` | decimal(18,2) | yes | the large account's revenue, which is in none of the other columns (F-04) |
+| `large_account_revenue_ghs`, `ordinary_large_account_revenue_ghs` | decimal(18,2) | yes | the large account's revenue |
+
+**The large account (F-04)** is any customer with at least 20 units on one order line, looked up in the whole
+`order_lines` table each time. Nobody else ever bought that many. Its views, cart adds, purchases, orders,
+discounts and revenue are left out of every column except the two of its own.
 
 ### `quarantine`
 
@@ -106,9 +167,13 @@ shop. [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md) explains the c
 | `source` | string | yes | `clickstream`, `orders` or `corrections` |
 | `row_key` | string | yes | the key of the raw row |
 | `reason` | string | yes | why it was left out, for example `resent copy` |
-| `month` | date | no | first day of the month being processed; empty for corrections |
+| `month` | date | no | first day of the month the row belongs to; empty for corrections |
 | `original_row` | string | yes | the raw row as JSON, so that nothing is lost |
 | `run_id` | string | yes | the run that left it out |
+
+A run replaces the rows of the months it processes. The rows of `corrections` have no month, so every run replaces all
+of them. The 583 events outside the two years belong to September 2024 and October 2026, so only a full
+rebuild writes them.
 
 ### `run_log`
 
@@ -118,8 +183,12 @@ shop. [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md) explains the c
 | `stage`, `rule` | string | yes | for example `transform`, `F-03 move late app orders` |
 | `rows_in`, `rows_out`, `rows_changed`, `rows_rejected` | long | no | the counts for that rule |
 | `passed` | boolean | yes | false stops the run |
+| `message` | string | no | why a check failed, in plain words |
 | `snapshot_id` | long | no | the version of the table after a load |
 | `logged_at` | timestamp | yes | when it was written |
+
+The first row of a run has the stage `run` and the rule `started`, with the month or `full rebuild` in `message`. The last
+one has the rule `complete`. A run without that last row did not finish.
 
 ## How the tables are stored
 
@@ -127,19 +196,10 @@ shop. [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md) explains the c
 not split. Redoing a month replaces its whole date range.
 [ADR-002](../decisions/ADR-002-table-layout.md) explains why, with measurements.
 
-## How a run changes the tables
-
-Each large table is prepared out of sight and shown in one step:
-
-1. Load the rows on a branch, a hidden version of the table.
-2. In a full rebuild, tag that version as `before_corrections`.
-3. Apply the rows of `corrections`.
-4. Run the checks below. If one fails, the run stops and readers keep the old version.
-5. Publish the branch.
-
 ## Checks that protect the design
 
-Each one stops the run and writes the reason to `run_log`.
+These need more explanation than the diagram gives. Each one stops the run before anything is published, and writes
+the reason to `run_log`.
 
 | Check | What it prevents |
 |---|---|
@@ -163,7 +223,7 @@ The facts below were tested on the full history, in check 8 of
 | No separate `orders` table | one order's lines share its time, customer, channel and city, but 119,342 of 2,894,210 orders have lines with different statuses | order facts are repeated on each line. Create the table when the first amount per order arrives, such as a delivery fee, because repeating it on each line would inflate sums |
 | `category` is copied into both large tables | every promotion is defined by its hours and its category | the copies are never overwritten because the catalogue changed, since that would rewrite past sales. The run stops and reports the product, and a person decides |
 | The net amount of each line is stored | everyone who reads the table uses the same formula | a corrected discount must change it too, so every row is checked |
-| The large account is not marked (F-04) | the rule looks at the whole history, so redoing one month could give another answer | the promotion results work it out each time |
+| The large account is not marked (F-04) | the rule looks at the whole history, so redoing one month could give another answer | the promotion results look it up each time |
 | A gift has no `promo_code` | then every code in the table exists in `promotions` | queries about gifts use `is_gift` |
 | A month is decided by `event_ts` and `ordered_at` | folders show when rows arrived, not when things happened (F-12) | events need later folders read as well |
 

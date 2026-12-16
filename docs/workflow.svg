@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 902" width="1000" height="902" font-family="Arial, Helvetica, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">How a run turns the raw exports into the clean tables</title>
+<desc id="d">Seven stages from top to bottom, with the check of each stage on the left and the tables it writes on the right.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#444"/></marker></defs>
+<rect width="1000" height="902" fill="#ffffff"/>
+<text x="145.0" y="42" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">Checks (a failure stops the run)</text>
+<text x="475.0" y="42" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">Stages</text>
+<text x="830.0" y="42" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">Tables in the catalog</text>
+<line x1="475" y1="142" x2="475" y2="174" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="330" y1="210" x2="270" y2="210" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="475" y1="246" x2="475" y2="278" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="330" y1="314" x2="270" y2="314" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="475" y1="350" x2="475" y2="382" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="330" y1="418" x2="270" y2="418" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="620" y1="418" x2="680" y2="418" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="475" y1="454" x2="475" y2="486" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="330" y1="522" x2="270" y2="522" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="620" y1="522" x2="680" y2="522" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="475" y1="558" x2="475" y2="590" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="620" y1="626" x2="680" y2="626" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="475" y1="662" x2="475" y2="694" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="330" y1="730" x2="270" y2="730" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="620" y1="730" x2="680" y2="730" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="475" y1="766" x2="475" y2="798" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="330" y1="834" x2="270" y2="834" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="620" y1="834" x2="680" y2="834" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="330" y="70" width="290" height="72" rx="8" fill="#ececec" stroke="#666666" stroke-width="1.5"/>
+<text x="475.0" y="101" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">Raw exports (read-only)</text>
+<text x="475.0" y="121" text-anchor="middle" font-size="12" fill="#222">events, orders, products, promotions, corrections</text>
+<rect x="330" y="174" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="475.0" y="205" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">1. Extract</text>
+<text x="475.0" y="225" text-anchor="middle" font-size="12" fill="#222">read each source with a fixed list of columns</text>
+<rect x="20" y="174" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
+<text x="145.0" y="205" text-anchor="middle" font-size="13" fill="#111">Every file has the columns we expect</text>
+<text x="145.0" y="225" text-anchor="middle" font-size="13" fill="#222">A product keeps its stored category</text>
+<rect x="330" y="278" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="475.0" y="309" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">2. Transform</text>
+<text x="475.0" y="329" text-anchor="middle" font-size="12" fill="#222">fix units, names, times and repeats</text>
+<rect x="20" y="278" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
+<text x="145.0" y="309" text-anchor="middle" font-size="13" fill="#111">Rows read = kept + left out</text>
+<text x="145.0" y="329" text-anchor="middle" font-size="13" fill="#222">+ rows of other months</text>
+<rect x="330" y="382" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="475.0" y="413" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">3. Load on a branch</text>
+<text x="475.0" y="433" text-anchor="middle" font-size="12" fill="#222">readers still see the old version</text>
+<rect x="20" y="382" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
+<text x="145.0" y="413" text-anchor="middle" font-size="13" fill="#111">Keys are unique and never empty</text>
+<text x="145.0" y="433" text-anchor="middle" font-size="13" fill="#222">Rows written = rows kept</text>
+<rect x="680" y="382" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
+<text x="830.0" y="413" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">events, order_lines, quarantine</text>
+<text x="830.0" y="433" text-anchor="middle" font-size="12" fill="#222">hidden versions, not visible yet</text>
+<rect x="330" y="486" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="475.0" y="517" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">4. Correct</text>
+<text x="475.0" y="537" text-anchor="middle" font-size="12" fill="#222">apply Finance's corrections on the branch</text>
+<rect x="20" y="486" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
+<text x="145.0" y="517" text-anchor="middle" font-size="13" fill="#111">Every line's net amount is right</text>
+<text x="145.0" y="537" text-anchor="middle" font-size="13" fill="#222">One order has one time and one buyer</text>
+<rect x="680" y="486" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
+<text x="830.0" y="517" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">order_lines</text>
+<text x="830.0" y="537" text-anchor="middle" font-size="12" fill="#222">hidden version, corrected</text>
+<rect x="330" y="590" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="475.0" y="621" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">5. Publish</text>
+<text x="475.0" y="641" text-anchor="middle" font-size="12" fill="#222">show each new version in one step</text>
+<rect x="680" y="590" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
+<text x="830.0" y="621" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">events, order_lines, quarantine,</text>
+<text x="830.0" y="641" text-anchor="middle" font-size="12" fill="#222">products, promotions, corrections: now visible</text>
+<rect x="330" y="694" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="475.0" y="725" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">6. Measure promotions</text>
+<text x="475.0" y="745" text-anchor="middle" font-size="12" fill="#222">compare with ordinary days</text>
+<rect x="20" y="694" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
+<text x="145.0" y="735" text-anchor="middle" font-size="13" fill="#111">Two results for every promotion</text>
+<rect x="680" y="694" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
+<text x="830.0" y="725" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">promo_performance</text>
+<text x="830.0" y="745" text-anchor="middle" font-size="12" fill="#222">what Nana's decision needs</text>
+<rect x="330" y="798" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
+<text x="475.0" y="829" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">7. Reconcile</text>
+<text x="475.0" y="849" text-anchor="middle" font-size="12" fill="#222">count again, then mark the run complete</text>
+<rect x="20" y="798" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
+<text x="145.0" y="829" text-anchor="middle" font-size="13" fill="#111">Every raw row is in a table,</text>
+<text x="145.0" y="849" text-anchor="middle" font-size="13" fill="#222">or in quarantine</text>
+<rect x="680" y="798" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
+<text x="830.0" y="829" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">run_log</text>
+<text x="830.0" y="849" text-anchor="middle" font-size="12" fill="#222">every stage writes its counts here</text>
+</svg>

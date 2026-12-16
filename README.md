@@ -183,7 +183,7 @@ python run.py correction-trial
 ```
 
 This tries how Finance's corrections are applied, published and kept, on a temporary table of three rows. It took
-about 40 seconds on the test laptop. You should see ten steps and `All steps behaved as expected`. The results
+about a minute on the test laptop. You should see eleven steps and `All steps behaved as expected`. The results
 are saved in `evidence/correction_trial.txt`, and
 [ADR-003](decisions/ADR-003-duplicates-and-corrections.md) explains the choice.
 
@@ -235,7 +235,9 @@ m05a-kloudkartbatch/
     profiling/profile_sources.ipynb
                                 looks at every raw source, one check per section
   docs/data_findings.md         every problem in the raw data, ranked by risk to the decision
-  docs/how_it_works.md          the design: the clean tables and the reasons for them
+  docs/how_it_works.md          the design: the workflow, the clean tables and their checks
+  docs/workflow.drawio          the workflow diagram, to edit at app.diagrams.net
+  docs/workflow.svg             the same diagram as a picture
   docs/fix_records/             one record per problem: before, change, result, proof
     01_laptop_runs_out_of_memory.md
                                 why the analyst's report is killed, and what finishes
