@@ -1,0 +1,22 @@
+Command      spark-submit checks/rehearse_failures.py
+Started      2026-12-16 08:59:35 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+ok    rename a column in an export                   refused: no column 'discount_ghs'
+ok    change a type in an export                     refused: 'discount_ghs' as double instead of decimal128(12, 2)
+ok    add a column in an export                      refused: unknown column 'voucher'
+ok    process 2026-03 again                          every table has the same rows, and the other months kept all 720 files
+ok    start a second run during the first            the second one refused to start
+ok    kill a run while it writes                     readers see the same rows, and the log has no end
+ok    run the same command again                     finished, with the same rows
+ok    kill a run while it publishes                  another month is refused, because tables may not match
+ok    run the same command again                     finished, with the same rows
+ok    roll back to the last good run                 every table has the rows of that run
+ok    roll back to a run that does not exist         refused, nothing changed
+ok    remove old versions                            every table has the same rows
+ok    roll back to the run before the last one       its versions were kept
+All rehearsals ended as expected.
+--- measurement
+Result       finished
+Time         892.2 s
+Peak memory  2,806 MiB

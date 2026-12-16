@@ -1,0 +1,255 @@
+"""Rehearse what can go wrong at night, on the practice data.
+
+Run through `python run.py rehearse`. Needs a finished `python run.py rebuild dev`. Each
+rehearsal starts the real pipeline as a separate program and compares the tables before
+and after. The raw files are never changed: the damaged file is a copy.
+"""
+
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
+
+from pipeline.config import PipelineError
+from pipeline.contracts import ORDERS
+from pipeline.extract import find_files
+
+NAMESPACE = "lake.kk_dev"
+MONTH = "2026-03"  # the month of sale FS2603A, whose lines Finance corrected
+OTHER_MONTH = "2026-02"
+IN_MONTH = {"events": "event_ts", "order_lines": "ordered_at"}
+PIPELINE = ["spark-submit", "pipeline/main.py", "--dataset", "dev"]
+RAW_FOLDER = Path("/home/jovyan/data/dev")
+DAMAGED_FOLDER = Path("/tmp/rehearsal")
+SECONDS_TO_START = 300
+
+
+class Tables:
+    """Reads the practice tables, always in their newest version."""
+
+    def __init__(self):
+        self.spark = (SparkSession.builder.appName("rehearse_failures")
+                      .config("spark.sql.session.timeZone", "UTC")
+                      .config("spark.sql.catalog.lake.cache-enabled", False)
+                      .config("spark.driver.memory", "1g")
+                      .config("spark.ui.enabled", False).getOrCreate())
+        self.spark.sparkContext.setLogLevel("ERROR")
+
+    def fingerprint(self):
+        """Return the number of rows and a checksum of every table that readers use."""
+        result = {}
+        for name in ("events", "order_lines", "products", "promotions", "corrections",
+                     "promo_performance", "quarantine"):
+            table = self.spark.table(f"{NAMESPACE}.{name}")
+            columns = [column for column in table.columns if column != "run_id"]
+            row = table.agg(F.count("*").alias("rows"),
+                            F.sum(F.xxhash64(*columns).cast("decimal(38,0)")).alias("sum")).first()
+            result[name] = (row.rows, row.sum)
+        return result
+
+    def files_of_other_months(self):
+        """Return the data files that hold rows outside the month."""
+        return {(table, row.path) for table, time_column in IN_MONTH.items()
+                for row in self.spark.sql(
+                    f"SELECT DISTINCT _file AS path FROM {NAMESPACE}.{table} "
+                    f"WHERE date_format({time_column}, 'yyyy-MM') <> '{MONTH}'").collect()}
+
+    def newest_run(self):
+        return self.spark.sql(f"SELECT max(run_id) AS id FROM {NAMESPACE}.run_log").first().id
+
+    def last_run(self):
+        """Return {rule: message} of the newest run's own rows."""
+        rows = self.spark.sql(f"""SELECT rule, message FROM {NAMESPACE}.run_log
+            WHERE stage = 'run' AND run_id = '{self.newest_run()}'""")
+        return {row.rule: row.message for row in rows.collect()}
+
+
+def run_pipeline(*arguments):
+    """Run it to the end. Spark prints the pipeline's own errors to the normal output."""
+    return subprocess.run([*PIPELINE, *arguments], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, encoding="utf-8")
+
+
+def recover(*arguments):
+    return subprocess.run(["spark-submit", "pipeline/recover.py", "--dataset", "dev", *arguments],
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8")
+
+
+def start_pipeline_until(text, *arguments):
+    """Start a run, and return it as soon as it prints the text."""
+    process = subprocess.Popen([*PIPELINE, *arguments], stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, encoding="utf-8",
+                               start_new_session=True)
+    deadline = time.monotonic() + SECONDS_TO_START
+    for line in process.stdout:
+        if text in line:
+            return process
+        if time.monotonic() > deadline:
+            break
+    kill(process)
+    raise RuntimeError(f"The run never printed '{text}'")
+
+
+def wait_until(condition):
+    deadline = time.monotonic() + SECONDS_TO_START
+    while not condition():
+        assert time.monotonic() < deadline, "the run never came this far"
+
+
+def kill(process):
+    """Kill a run at once, as Linux does when memory runs out. Nothing can clean up."""
+    os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
+
+
+def show(name, details):
+    print(f"ok    {name:<46} {details}", flush=True)
+
+
+def rehearse_second_run(tables, before):
+    files_before = tables.files_of_other_months()
+    result = run_pipeline("--month", MONTH)
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert tables.fingerprint() == before
+    files_after = tables.files_of_other_months()
+    assert files_before == files_after
+    show(f"process {MONTH} again", "every table has the same rows, and the other months kept "
+                                   f"all {len(files_after)} files")
+
+
+def rehearse_two_runs(tables, before):
+    first = start_pipeline_until("started", "--month", MONTH)
+    try:
+        second = run_pipeline("--month", MONTH)
+    finally:
+        kill(first)
+    assert second.returncode != 0 and "Another run is active" in second.stdout
+    assert tables.fingerprint() == before
+    show("start a second run during the first", "the second one refused to start")
+
+
+def rehearse_killed_run(tables, before):
+    killed = start_pipeline_until("every product keeps its stored category", "--month", MONTH)
+    branches = f"SELECT name FROM {NAMESPACE}.events.refs WHERE name = 'work'"
+    wait_until(lambda: not tables.spark.sql(branches).isEmpty())  # it writes to its branch
+    kill(killed)
+    assert "complete" not in tables.last_run()
+    assert tables.fingerprint() == before
+    assert "readers saw no change" in recover().stdout
+    show("kill a run while it writes", "readers see the same rows, and the log has no end")
+    result = run_pipeline("--month", MONTH)
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert "complete" in tables.last_run() and tables.fingerprint() == before
+    show("run the same command again", "finished, with the same rows")
+
+
+def rehearse_half_published(tables, before):
+    versions = f"SELECT * FROM {NAMESPACE}.products.snapshots"
+    versions_before = tables.spark.sql(versions).count()
+    killed = start_pipeline_until("every promotion has two results", "--month", MONTH)
+    # Products is the first table to be published.
+    wait_until(lambda: tables.spark.sql(versions).count() > versions_before)
+    kill(killed)
+    assert "complete" not in tables.last_run(), "the run was too fast to kill"
+    assert "STOPPED WHILE PUBLISHING" in recover().stdout
+    other = run_pipeline("--month", OTHER_MONTH)
+    assert other.returncode != 0 and "stopped while it was publishing" in other.stdout
+    show("kill a run while it publishes", "another month is refused, because tables may not match")
+    result = run_pipeline("--month", MONTH)
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert tables.fingerprint() == before
+    show("run the same command again", "finished, with the same rows")
+
+
+def rehearse_rollback(tables, before):
+    """Publish one wrong number, then return all tables to the good run before it."""
+    good_run = tables.newest_run()
+    result = run_pipeline("--month", MONTH)  # a newer run, which is then made wrong
+    assert result.returncode == 0, result.stdout[-2000:]
+    tables.spark.sql(f"UPDATE {NAMESPACE}.order_lines SET quantity = quantity + 1 "
+                     f"WHERE order_id = (SELECT min(order_id) FROM {NAMESPACE}.order_lines)")
+    assert tables.fingerprint() != before
+    result = recover("--roll-back-to", good_run)
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert tables.fingerprint() == before
+    show("roll back to the last good run", "every table has the rows of that run")
+    result = recover("--roll-back-to", "no-such-run")
+    assert result.returncode != 0 and "is not a complete run" in result.stdout
+    show("roll back to a run that does not exist", "refused, nothing changed")
+
+
+def rehearse_maintenance(tables, before):
+    """Remove old versions, and check that the run before the last one can still be restored."""
+    earlier_run = tables.newest_run()
+    result = run_pipeline("--month", MONTH)
+    assert result.returncode == 0, result.stdout[-2000:]
+    result = subprocess.run(["spark-submit", "pipeline/maintain.py", "--dataset", "dev"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8")
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert "complete" in tables.last_run() and tables.fingerprint() == before
+    show("remove old versions", "every table has the same rows")
+    result = recover("--roll-back-to", earlier_run)
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert tables.fingerprint() == before
+    show("roll back to the run before the last one", "its versions were kept")
+
+
+def rehearse_changed_column():
+    """Damage a copy of one export in three ways. Each must be found before anything runs."""
+    export = sorted((RAW_FOLDER / "orders").rglob("*.parquet"))[-1]
+    table = pq.read_table(export)
+    names = table.schema.names
+    position = names.index("discount_ghs")
+    damaged = {
+        "rename a column": (
+            table.rename_columns(["discount" if name == "discount_ghs" else name
+                                  for name in names]), "no column 'discount_ghs'"),
+        "change a type": (
+            table.set_column(position, "discount_ghs",
+                             table["discount_ghs"].cast(pa.float64())),
+            "'discount_ghs' as double instead of decimal128(12, 2)"),
+        "add a column": (
+            table.append_column("voucher", pa.nulls(table.num_rows, pa.string())),
+            "unknown column 'voucher'"),
+    }
+    copy = DAMAGED_FOLDER / export.relative_to(RAW_FOLDER)
+    for name, (changed, expected) in damaged.items():
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        pq.write_table(changed, copy)
+        try:
+            find_files(DAMAGED_FOLDER, ORDERS)
+        except PipelineError as problem:
+            assert expected in str(problem) and copy.name in str(problem), str(problem)
+        else:
+            raise AssertionError(f"{name}: the file was accepted")
+        show(f"{name} in an export", f"refused: {expected}")
+
+
+def main():
+    tables = Tables()
+    if "complete" not in tables.last_run():
+        sys.exit("The practice tables need a finished run first: python run.py rebuild dev")
+    before = tables.fingerprint()
+    try:
+        rehearse_changed_column()
+        rehearse_second_run(tables, before)
+        rehearse_two_runs(tables, before)
+        rehearse_killed_run(tables, before)
+        rehearse_half_published(tables, before)
+        rehearse_rollback(tables, before)
+        rehearse_maintenance(tables, before)
+    finally:
+        shutil.rmtree(DAMAGED_FOLDER, ignore_errors=True)
+    print("All rehearsals ended as expected.")
+
+
+if __name__ == "__main__":
+    main()
