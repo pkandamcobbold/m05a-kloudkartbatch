@@ -150,7 +150,12 @@ def placebo_test(totals, promotions, ordinary):
                     "actual": by_day.loc[day].sum(),
                     "predicted": by_day.loc[others].sum(axis=1).mean()})
     results = pd.DataFrame(rows)
-    results = results[results["actual"] > 0]  # an error in percent needs an actual value
+    # An error in percent needs an actual value, so periods with nothing sold are left out.
+    empty = results[results["actual"] <= 0].groupby(["method", "measure"]).size()
+    print(f"\nPeriods left out of the placebo test because nothing happened in them: {empty.sum()}")
+    if len(empty):
+        print(empty.to_string())
+    results = results[results["actual"] > 0]
     results["error"] = 100 * (results["predicted"] / results["actual"] - 1).abs()
     return results
 
@@ -197,15 +202,16 @@ def print_surroundings(totals, promotions, ordinary):
     sales = list(promotions[promotions["category"] != SHOP].itertuples())
     print("\n--- two-hour sales, as percent of comparable ordinary days")
     for name, measure in MEASURES.items():
-        own, rest, same_day, days_after = [], [], [], []
+        own, rest, beside, same_day, days_after = [], [], [], [], []
         for sale in sales:
             others = ordinary.nearest_in_season(sale.day)
             in_category = compare(totals, measure, sale.category, sale.day, sale.hours, others)
             in_shop = compare(totals, measure, SHOP, sale.day, sale.hours, others)
             own.append(in_category)
             rest.append((in_shop[0] - in_category[0], in_shop[1] - in_category[1]))
-            near_hours = {sale.hours[0] - 1, sale.hours[-1] + 1} | set(sale.hours)
-            other_hours = [hour for hour in range(24) if hour not in near_hours]
+            near_hours = [sale.hours[0] - 1, sale.hours[-1] + 1]
+            beside.append(compare(totals, measure, sale.category, sale.day, near_hours, others))
+            other_hours = [hour for hour in range(24) if hour not in near_hours + sale.hours]
             same_day.append(compare(totals, measure, sale.category, sale.day, other_hours, others))
             for shift in (1, 2, 3):
                 later = sale.day + pd.Timedelta(days=shift)
@@ -213,9 +219,11 @@ def print_surroundings(totals, promotions, ordinary):
                     days_after.append(compare(totals, measure, sale.category, later,
                                               list(range(24)), ordinary.nearest_in_season(later)))
         print(f"{name:<12} own category {percent_of_ordinary(own):>6}   other categories "
-              f"{percent_of_ordinary(rest):>4}   own category, rest of the day "
-              f"{percent_of_ordinary(same_day):>4}   "
-              f"next 3 days {percent_of_ordinary(days_after):>4}")
+              f"{percent_of_ordinary(rest):>4}")
+        print(f"{'':<12} own category, before and after: the hour on each side "
+              f"{percent_of_ordinary(beside)}, "
+              f"the rest of the day {percent_of_ordinary(same_day)}, "
+              f"the next 3 days {percent_of_ordinary(days_after)}")
 
 
 def print_results_by_category(totals, promotions, ordinary):

@@ -20,6 +20,8 @@ BEFORE = {1: (0, 100), 2: (0, 100), 3: (0, 100)}
 AFTER = {1: (0, 100), 2: (25, 75), 3: (0, 100)}
 CORRECTION = (2, 25)  # line 2 should have a discount of 25
 UNKNOWN_LINE = (99, 10)
+# The same line, corrected on two dates: (line, raised on, correct discount)
+RAISED_TWICE = [(2, "2026-09-18", 25), (2, "2026-08-18", 20)]
 
 
 def raw_lines(spark):
@@ -46,6 +48,19 @@ def apply_corrections(spark, table, corrections):
         WHEN MATCHED AND lines.discount <> corrections.correct_discount THEN UPDATE SET
             discount = corrections.correct_discount,
             net = lines.net + lines.discount - corrections.correct_discount""")
+
+
+def latest_per_line(spark, raised):
+    """Keep the correction with the latest date for each line."""
+    rows = (spark.createDataFrame(raised, "line INT, raised_on STRING, correct_discount INT")
+            .groupBy("line").agg(F.max_by("correct_discount", "raised_on").alias("correct")))
+    return [(row.line, row.correct) for row in rows.collect()]
+
+
+def start_branch(spark):
+    """Begin with a fresh copy, even if a failed run left its own branch behind."""
+    spark.sql(f"ALTER TABLE {TABLE} DROP BRANCH IF EXISTS work")
+    spark.sql(f"ALTER TABLE {TABLE} CREATE BRANCH work")
 
 
 def publish(spark):
@@ -75,60 +90,68 @@ def report(step, result):
 def try_corrections(spark):
     spark.sql(f"CREATE TABLE {TABLE} ({COLUMNS}) USING iceberg PARTITIONED BY (months(ordered_on))")
 
-    spark.sql(f"ALTER TABLE {TABLE} CREATE BRANCH work")
+    start_branch(spark)
+    raw_lines(spark).limit(1).writeTo(BRANCH).append()
+    assert len(read_lines(spark, BRANCH)) == 1
+    start_branch(spark)
+    assert read_lines(spark, BRANCH) == {}
+    report("1. start again after a load that stopped halfway", "the unfinished rows are gone")
+
     raw_lines(spark).writeTo(BRANCH).append()
     loaded = spark.table(f"{TABLE}.refs").where("name = 'work'").first().snapshot_id
-    spark.sql(f"ALTER TABLE {TABLE} CREATE TAG {TAG} AS OF VERSION {loaded}")
     assert read_lines(spark, TABLE) == {}
-    report("1. load on a branch", "readers see nothing yet")
+    report("2. load on a branch", "readers see nothing yet")
 
     expect_error(lambda: apply_corrections(spark, BRANCH, [CORRECTION, CORRECTION]),
                  "MERGE_CARDINALITY_VIOLATION")
     assert read_lines(spark, BRANCH) == BEFORE
-    report("2. apply a correction that is listed twice", "stops with an error, nothing changed")
+    report("3. apply a correction that is listed twice", "stops with an error, nothing changed")
 
     apply_corrections(spark, BRANCH, [CORRECTION, UNKNOWN_LINE])
     assert read_lines(spark, BRANCH) == AFTER
-    report("3. apply it once, with one for an unknown line", "only the known line changed")
+    report("4. apply it once, with one for an unknown line", "only the known line changed")
 
-    apply_corrections(spark, BRANCH, [CORRECTION, UNKNOWN_LINE])
+    apply_corrections(spark, BRANCH, latest_per_line(spark, RAISED_TWICE))
     assert read_lines(spark, BRANCH) == AFTER
-    report("4. apply it again", "nothing changed")
+    report("5. apply it again, with an older one for the line",
+           "nothing changed, the latest counts")
 
+    spark.sql(f"ALTER TABLE {TABLE} CREATE OR REPLACE TAG {TAG} AS OF VERSION {loaded}")
     publish(spark)
     assert read_lines(spark, TABLE) == AFTER
     assert read_lines(spark, TABLE, f"VERSION AS OF '{TAG}'") == BEFORE
-    report("5. publish", "readers see the new figures, the tag the old ones")
+    report("6. publish", "readers see the new figures, the tag the old ones")
 
     february = files_outside_march(spark)
-    spark.sql(f"ALTER TABLE {TABLE} CREATE BRANCH work")
+    start_branch(spark)
     raw_lines(spark).where(MARCH).writeTo(BRANCH).overwrite(F.expr(MARCH))
     assert read_lines(spark, BRANCH) == BEFORE
     assert read_lines(spark, TABLE) == AFTER
-    report("6. load March again on a branch", "readers still see the corrected figures")
+    report("7. load March again on a branch", "readers still see the corrected figures")
     apply_corrections(spark, BRANCH, [CORRECTION])
     publish(spark)
     assert read_lines(spark, TABLE) == AFTER
     assert files_outside_march(spark) == february
-    report("7. correct and publish March", "same figures, February's file untouched")
+    report("8. correct and publish March", "same figures, February's file untouched")
 
     remove_old_versions(spark)
     assert read_lines(spark, TABLE, f"VERSION AS OF '{TAG}'") == BEFORE
-    report("8. remove old versions", "the tag still shows the old figures")
+    report("9. remove old versions", "the tag still shows the old figures")
     spark.sql(f"ALTER TABLE {TABLE} DROP TAG {TAG}")
     remove_old_versions(spark)
-    expect_error(lambda: read_lines(spark, TABLE, f"VERSION AS OF '{TAG}'"), "Cannot find")
-    report("9. remove the tag, then old versions", "the old figures are gone")
+    # Asked by its number, because the name would be unknown even if the version still existed.
+    expect_error(lambda: read_lines(spark, TABLE, f"VERSION AS OF {loaded}"), "Cannot find")
+    report("10. remove the tag, then old versions", "the old figures are gone")
 
     expect_error(lambda: spark.sql(f"CREATE VIEW lake.{NAMESPACE}.corrected AS SELECT 1 AS one"),
                  "not supported by catalog")
-    report("10. create a view in the catalog", "not supported")
+    report("11. create a view in the catalog", "not supported")
 
 
 def main():
     spark = (SparkSession.builder.appName("correction_trial")
              .config("spark.eventLog.enabled", "false").getOrCreate())
-    spark.sparkContext.setLogLevel("OFF")  # step 2 fails on purpose
+    spark.sparkContext.setLogLevel("OFF")  # step 3 fails on purpose
     spark.sql(f"CREATE NAMESPACE IF NOT EXISTS lake.{NAMESPACE}")
     try:
         spark.sql(f"DROP TABLE IF EXISTS {TABLE} PURGE")  # left over if a run was killed

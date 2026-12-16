@@ -115,7 +115,7 @@ each layout twice, in opposite orders. To repeat it, run `python run.py layout-t
 ## Comparable ordinary days
 
 [comparison_trial.txt](comparison_trial.txt) tests how well four methods predict hours in which no promotion ran, on the
-full history. Run on 16 December 2026, with 4 CPUs and 6,144 MiB. Two runs gave the same figures. To repeat it,
+full history. Run on 16 December 2026, with 4 CPUs and 6,144 MiB. Earlier runs gave the same figures (not saved). To repeat it,
 run `python run.py comparison-trial`.
 
 - **The tables and the decision** are in [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md).

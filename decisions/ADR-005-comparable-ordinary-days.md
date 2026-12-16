@@ -35,7 +35,7 @@ Between 15 November and 15 January, the order is different:
 | C. All ordinary days | 22.9 | 23.9 | 25.0 | 24.1 |
 
 Method A was tested on 2,368 periods and the others on 2,657, because the day before is not always an ordinary
-day. The results are in [comparison_trial.txt](../evidence/comparison_trial.txt). To repeat them, run
+day. No period had to be left out for having no sales. The results are in [comparison_trial.txt](../evidence/comparison_trial.txt). To repeat them, run
 `python run.py comparison-trial`.
 
 ## Decision
@@ -47,7 +47,8 @@ day. The results are in [comparison_trial.txt](../evidence/comparison_trial.txt)
 3. **A promotion's results** are everything that happened in its hours and its category, with or without its
    promotion code. The lines without the code are counted in a separate column (F-06).
 4. **Every promotion has two results:** one for its own category, and one for the whole shop.
-5. **The large account (F-04) is left out of both results** and shown in its own columns.
+5. **The large account (F-04) is left out of both results**, and its revenue is shown in its own columns. It is any
+   customer with at least 20 units on one order line.
 
 The ordinary value is the mean of the comparable days. Of the 74 promotions, 71 have four such days and 3 have
 three.
@@ -67,7 +68,8 @@ still lower the revenue of the shop:
 | Groceries | 23 | 4,862,220 | **-2,014,347** | **20** |
 | All (Black Friday) | 2 | 14,926,873 | 14,926,873 | 0 |
 
-These are trial figures. They leave out the large account, and Finance's corrections are not applied. The final
+These are trial figures. They leave out the large account's orders, but not its views, and Finance's
+corrections are not applied. The final
 figures will come from the pipeline.
 
 ## Alternatives considered
@@ -109,8 +111,8 @@ figures will come from the pipeline.
 - The test uses the same two years it describes. It has not been tried on later data.
 - It shows revenue, not profit, because the exports hold no product costs.
 - I do not know why the other categories stop selling. Their sales did not return later: in the promoted category,
-  the rest of the day and the next three days were within 1% of ordinary order lines. For the other
-  categories that was not measured.
+  the hour on each side, the rest of the day and the next three days were within 1% of ordinary order
+  lines. In the hour on each side, views were 2.8 times as high. For the other categories this was not measured.
 
 ## What this survives
 

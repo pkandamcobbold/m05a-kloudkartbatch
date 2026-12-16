@@ -45,10 +45,10 @@ different discounts, the run stops, because nothing in the data says which is ri
    discount, the reason and the date. If Finance corrects a line again later, that is a new row.
 2. `order_lines` is updated from that table with `MERGE`, which changes `discount_ghs` and `net_amount_ghs` together.
    The latest correction of a line counts.
-3. A full rebuild puts a tag, `before_corrections`, on the version just before the update. It is kept when old versions
-   are removed.
+3. A full rebuild names the version just before the update with a tag, `before_corrections`. It does so when it
+   publishes, so a failed rebuild never moves the tag. The tag keeps that version when old ones are removed.
 4. A run works on a branch, a hidden version of the table. After loading, correcting and checking, it publishes
-   the branch in one step. A branch left behind by a failed run is replaced by the next one.
+   the branch in one step. A branch left behind by a failed run is removed when the next one starts.
 
 ## What I tested
 
@@ -58,7 +58,9 @@ different discounts, the run stops, because nothing in the data says which is ri
 | Test | Result |
 |---|---|
 | A correction that is listed twice | the update stops with an error and changes nothing, so repeats must be removed first |
+| A load that stopped halfway, started again | the unfinished rows are gone |
 | The same correction applied again | nothing changes |
+| Two corrections of one line, with different dates | the latest one counts |
 | A month loaded again on a branch | readers keep seeing the corrected figures until the branch is published |
 | Another month's file after that | not touched |
 | Old versions removed | the tag still shows the old figures |
@@ -103,7 +105,7 @@ different discounts, the run stops, because nothing in the data says which is ri
 - The trial used three rows. Phase 5 repeats it on the real tables, and the incident drill on a killed job.
 - A branch protects one table. `events` and `order_lines` are published one after the other, so for a moment one can be
   newer than the other. `run_log` records when the whole run is complete.
-- Two runs at the same time were not tried. Only one may run.
+- Two runs at the same time were not tried. A lock allows only one, and Phase 5 tests it.
 
 ## What this survives
 

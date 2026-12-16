@@ -100,7 +100,7 @@ that looks normal ranks above one that looks odd.
 - **How I detected it:** looking at who buys 20 or more units on one line (check 7). Nobody else ever did.
 - **Scale:** 35,637 order lines worth GHS 2,291.6 million at full price, 35.4% of the value of all orders.
 - **Effect on the client's number:** one of its orders during a two-hour sale can hide what ordinary shoppers did.
-- **What I did about it:** planned: mark the account, and show promotion results with and without it.
+- **What I did about it:** planned: leave the account out of the promotion results, and show its revenue in separate columns.
 - **Residual risk:** medium. That it is a reseller is my reading of the pattern, not a confirmed fact.
 
 ### F-05: one sale shows no discount on app orders — Severity: High

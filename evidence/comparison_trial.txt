@@ -1,5 +1,5 @@
 Command      spark-submit experiments/comparison_trial.py
-Started      2026-12-16 00:08:21 GMT
+Started      2026-12-16 00:54:37 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
 Revenue is the full price minus the discount, in GHS. Order lines and revenue leave out
@@ -17,6 +17,8 @@ Mon 98  Tue 96  Wed 97  Thu 99  Fri 109  Sat 115  Sun 87
 2025-12    155,526   9,258
 2026-01    102,479   6,113
 2026-09    125,855   7,537
+
+Periods left out of the placebo test because nothing happened in them: 0
 
 --- middle error in percent, all dates
                                       tests  order lines  revenue  revenue, whole shop  views
@@ -37,9 +39,12 @@ C. all ordinary days                    421         22.9     23.9               
 3 days: 3 promotions
 
 --- two-hour sales, as percent of comparable ordinary days
-views        own category  2,195   other categories   94   own category, rest of the day  100   next 3 days  101
-order lines  own category  2,309   other categories   19   own category, rest of the day  100   next 3 days  101
-revenue      own category  2,657   other categories   29   own category, rest of the day   99   next 3 days  100
+views        own category  2,195   other categories   94
+             own category, before and after: the hour on each side 280, the rest of the day 100, the next 3 days 101
+order lines  own category  2,309   other categories   19
+             own category, before and after: the hour on each side 101, the rest of the day 100, the next 3 days 101
+revenue      own category  2,657   other categories   29
+             own category, before and after: the hour on each side 97, the rest of the day 99, the next 3 days 100
 
 --- revenue compared with ordinary days, by category of the sale (ALL = Black Friday)
                          sales   own category     whole shop  shop below  middle sale,
@@ -57,5 +62,5 @@ BLACKFRI25  B. same weekday, 2 weeks each side     1.81   (14 Nov, 05 Dec, 12 De
 BLACKFRI25  B. same weekday, 4 nearest in season   2.68   (24 Oct, 07 Nov, 14 Nov, 02 Jan)
 --- measurement
 Result       finished
-Time         285.6 s
-Peak memory  3,300 MiB
+Time         229.8 s
+Peak memory  3,454 MiB
