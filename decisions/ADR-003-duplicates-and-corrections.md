@@ -100,16 +100,24 @@ different discounts, the run stops, because nothing in the data says which is ri
 - **What would make me revisit this:** corrections that arrive every day, corrections of other columns, or two jobs
   that must write at the same time.
 
-**What is not proved yet:**
+**Rehearsed on the practice data** ([rehearse.txt](../evidence/rehearse.txt)):
 
-- The trial used three rows. Phase 5 repeats it on the real tables, and the incident drill on a killed job.
-- A branch protects one table. `events` and `order_lines` are published one after the other, so for a moment one can be
-  newer than the other. `run_log` records when the whole run is complete.
-- Two runs at the same time were not tried. A lock allows only one, and Phase 5 tests it.
+- A run killed while it writes leaves the readers' tables unchanged, and the same command then finishes.
+- A second run refuses to start while the first holds the lock.
+- A month processed again gives the same rows, and the other months keep their files.
+
+**Limits:**
+
+- A branch protects one table. The tables are published one after the other, so for a few seconds one can be newer than
+  another. If a run dies in those seconds, the pipeline refuses any other month until the same command, or a full
+  rebuild, has finished. This was rehearsed as well.
+- A correction that Finance withdraws by leaving it out of the next list stays applied. Finance must send a new
+  correction with a later date. If the stored one was a mistake, a person deletes it from `corrections` and rebuilds.
 
 ## What this survives
 
-- **A second list from Finance:** it adds rows to `corrections`, and the same update applies them.
+- **A second list from Finance:** it adds rows to `corrections`, and the same update applies them. A shorter list
+  removes nothing.
 - **A month processed again:** the update runs again after the load. The tag is not moved, because only a full rebuild
   has no corrected month in it.
 - **A request to show the reason on each order line:** the reason is already stored, so the column can be filled from

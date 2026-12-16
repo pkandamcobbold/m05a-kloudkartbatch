@@ -44,7 +44,8 @@ results are in [layout_trial.txt](../evidence/layout_trial.txt). To repeat them,
 | `products`, `promotions`, `corrections`, `promo_performance`, `run_log` | not split, they are small | not sorted |
 
 - **The pipeline replaces a month by its date range**, never by "the days that have new rows".
-- **Files are compressed with zstd**, which is also Iceberg's default. It was not compared with anything yet.
+- **Files are compressed with zstd**, which is also Iceberg's default. On the full history, snappy made the table 37%
+  larger (1,915 and not 1,393 MiB) and was not faster ([tuning_trial.txt](../evidence/tuning_trial.txt)).
 
 **Why the date range matters.** If a day had rows before and has none after a fix, the second method leaves the old
 rows in place and reports no error. The trial shows it on a small table:
@@ -95,12 +96,25 @@ them rewrites one month and not two years.
 - **What would make me revisit this:** in Phase 6, a full rebuild or a query over all 24 months that is slower with
   daily files than with Alternative B, or that needs more memory than the 6 GiB limit allows.
 
-**What is not proved yet:**
+**Tried again on all 24 months**, on 16 December 2026, one run each
+([tuning_trial_round_1.txt](../evidence/tuning_trial_round_1.txt)):
 
-- Only 3 of 24 months were tried, all from the new platform.
-- The differences between queries are under a second, so they alone would not justify the choice.
-- The trial's peak memory was 4,977 MiB of 6,144 MiB, for all layouts together. Memory for the full history is
-  not measured.
+| Measure | By day | By month | By month, 8 MiB blocks |
+|---|---|---|---|
+| Clean and write everything | 699 s | 714 s | 814 s |
+| Find a two-hour period | 0.23 s | 0.34 s | 0.25 s |
+| Data read for that period | 1.0 MiB | 13.8 MiB | 3.6 MiB |
+| Count one month | 0.98 s | 1.85 s | 1.01 s |
+| Count two years | 16.60 s | 20.50 s | 18.09 s |
+| Total size | 1,393 MiB | 1,347 MiB | 1,454 MiB |
+
+Daily files were never slower, so the choice stands. A full rebuild needs at most 5,139 MiB of the 6,144 MiB
+([rebuild_history.txt](../evidence/rebuild_history.txt)).
+
+**What this does not prove:**
+
+- The differences between short queries are under a second, so they alone would not justify the choice.
+- Equal runs of the last table differ by up to 23% (861 s ÷ 699 s), more than most of its differences.
 
 ## What this survives
 

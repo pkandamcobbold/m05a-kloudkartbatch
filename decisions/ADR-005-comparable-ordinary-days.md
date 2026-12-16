@@ -41,7 +41,7 @@ day. No period had to be left out for having no sales. The results are in [compa
 ## Decision
 
 1. **Comparable days** are the four nearest ordinary days, before or after, with the same weekday and the same
-   hours. December is compared only with December, and other months only with each other. Days further
+   hours. If a promotion touches two days, both must be ordinary. December is compared only with December, and other months only with each other. Days further
    than 8 weeks away are not used, because growth would begin to matter.
 2. **Ordinary days** are days without a promotion. The silent days of 12 and 13 July 2025 are left out.
 3. **A promotion's results** are everything that happened in its hours and its category, with or without its
@@ -64,13 +64,13 @@ still lower the revenue of the shop:
 |---|---|---|---|---|
 | Appliances | 18 | 203,046,973 | 196,015,688 | 0 |
 | Phones and Accessories | 13 | 43,764,250 | 39,837,839 | 0 |
-| Fashion | 18 | 14,322,568 | 5,880,681 | 1 |
+| Fashion | 18 | 14,142,381 | 5,700,493 | 1 |
 | Groceries | 23 | 4,862,220 | **-2,014,347** | **20** |
 | All (Black Friday) | 2 | 14,926,873 | 14,926,873 | 0 |
 
-These are trial figures. They leave out the large account's orders, but not its views, and Finance's
-corrections are not applied. The final
-figures will come from the pipeline.
+These are the final figures of the pipeline, from its table `promo_performance`, with Finance's corrections applied. They
+add up to the totals in [break_even.txt](../evidence/break_even.txt), which lists every promotion. The trial gave
+the same figures, except for Fashion, which was GHS 180,187 higher before the corrections.
 
 ## Alternatives considered
 
