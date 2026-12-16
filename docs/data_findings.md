@@ -1,11 +1,10 @@
 # Data findings: Kloud Kart
 
-**Status:** draft from profiling, 15 December 2026, cohort `cohort_1`, full history. The pipeline is not built
-yet, so each finding says what is *planned*. The ranking is a judgement until the pipeline can switch each
-fix off and measure the change.
+**Status:** found by profiling on 15 December 2026, and handled by the pipeline since 16 December 2026. Cohort
+`cohort_1`, full history.
 
-All figures come from [the profiling notebook](../src/profiling/profile_sources.ipynb). "Check 3" means the
-section of that name. Times are UTC, which is also the time in Ghana. Money is in Ghana cedis (GHS).
+All figures come from [the profiling notebook](../src/profiling/profile_sources.ipynb), unless another file is
+named. "Check 3" means the section of that name. Times are UTC, which is also the time in Ghana. Money is in Ghana cedis (GHS).
 
 ## Summary
 
@@ -21,7 +20,8 @@ section of that name. Times are UTC, which is also the time in Ghana. Money is i
 
 ## Reconciliation
 
-Every raw row is accounted for. These are the numbers the pipeline must reproduce.
+Every raw row is accounted for. The pipeline reproduces these numbers, and stops if a row is missing
+([rebuild_history.txt](../evidence/rebuild_history.txt)).
 
 | Stage | Rows | Delta | Reason |
 |---|---|---|---|
@@ -48,8 +48,34 @@ that looks normal ranks above one that looks odd.
 |---|---|
 | Critical | makes the largest promotion, or most promotions, look clearly better or worse than they were |
 | High | can change how one promotion is judged, or leaves open what many of them earned |
-| Medium | moves a promotion's figures by a few percent, or gives wrong totals outside the promotion report |
+| Medium | moves a promotion's revenue by a few percent at most, changes only its views, or gives wrong totals outside the promotion report |
 | Low | changes no figure today, but must be handled |
+
+### What each fix changes
+
+I put one problem back at a time, kept all other fixes, and measured the promotions again
+([fix_impact.txt](../evidence/fix_impact.txt)). With every fix, all 74 promotions together earned GHS 280.74
+million more than ordinary days. Each result is for the promotion's own category.
+
+| Problem put back | Promotions whose revenue result changes | Largest change | Promotions whose views result changes | Largest change | Change in total extra revenue |
+|---|---|---|---|---|---|
+| F-04 the large account counted as a shopper | 73 | +119.3% | 0 | below 1% | GHS +151.17 million |
+| F-03 app orders one hour late | 45 | -29.4% | 0 | none | GHS -35.51 million |
+| F-01 November orders counted twice | 5 | -35.5% | 0 | none | GHS +26.51 million |
+| F-05 Finance's corrections not applied | 1 | +11.4% | 0 | none | GHS +0.18 million |
+| F-02 new action names not recognised | 0 | none | 46 | 43 have no views left, +102.8% for one of the others | none |
+| F-08 resent events counted twice | 0 | none | 4 | -21.0% | none |
+| F-13 free gifts counted as orders | 0 | none | 0 | none | none |
+
+"Result" means the promotion divided by an ordinary day. It counts as changed above 1%. F-04 also turns 3 promotions
+from a loss into a gain, or the other way round, when the whole shop is considered.
+
+- **F-04 moves the total most, but F-01 stays first.** The large account's sales are real, and the brief
+  can be answered with or without them. The second copy of November is simply wrong.
+- **F-13 changes neither revenue nor views**, because a gift costs nothing. It would change the number of orders
+  and items.
+- **F-06 and F-07 are not in the table.** Nobody can put back what is not known. The break-even report shows
+  how much F-06 could matter ([improvement.md](improvement.md)).
 
 ### F-01: November 2025 orders arrive twice — Severity: Critical
 
@@ -62,8 +88,8 @@ that looks normal ranks above one that looks odd.
   that month are exactly doubled. Black Friday is 2.04 times too high, because the older copy still counts GHS
   683,550.94 of lines that were cancelled later. These figures fix only this problem, so they are not final.
   Nothing looks wrong, because a strong Black Friday is what people expect.
-- **What I did about it:** planned: keep the copy with the latest `exported_at`, which has the final status, and
-  record the other one as removed.
+- **What I did about it:** kept the copy with the latest `exported_at`, which has the final status. The other one is
+  in `quarantine` with the reason `older copy`.
 - **Residual risk:** low. Every repeated line is the same apart from its status and export time.
 
 ### F-02: two actions changed name — Severity: Critical
@@ -76,7 +102,7 @@ that looks normal ranks above one that looks odd.
 - **Effect on the client's number:** 43 of 74 promotions, all those from 7 August 2025 on, show zero views and
   zero cart adds next to 243,067 purchases. It affects more promotions than F-01, but ranks below it because a
   zero invites questions.
-- **What I did about it:** planned: translate the old names to the new ones, and refuse any unknown name.
+- **What I did about it:** translated the old names to the new ones. An unknown name stops the run.
 - **Residual risk:** low. The meaning is inferred from the equal shares, not confirmed by Kloud Kart.
 
 ### F-03: app orders are stamped one hour late — Severity: Critical
@@ -89,18 +115,19 @@ that looks normal ranks above one that looks odd.
   42,427 (54%) fall inside their own promotion as recorded, so 36,406 are lost from it. The report also
   gains app orders from the hour before. The net effect is that all 43 promotions of the period earn too
   little, by 1.1% to 35.8% each. Together they show GHS 234.3 million instead of GHS 286.9 million, 18.3% too low.
-- **What I did about it:** planned: move app orders in the exports of 2 April 2025 to 2 May 2026 back one hour.
+- **What I did about it:** moved app orders in the exports of 2 April 2025 to 2 May 2026 back one hour. Every run
+  compares orders with their purchase events, so a new late clock stops it.
 - **Residual risk:** low. After the move, all 78,833 fall inside their promotion. The cause is unknown, so it
   could happen again.
 
-### F-04: one customer is a third of all sales — Severity: High
+### F-04: one customer is a third of all sales — Severity: Critical
 
 - **What it is:** a single account, probably a reseller, buys about 110 units per line, in every one of the 24
   months. Its rows are real and are kept.
 - **How I detected it:** looking at who buys 20 or more units on one line (check 7). Nobody else ever did.
 - **Scale:** 35,637 order lines worth GHS 2,291.6 million at full price, 35.4% of the value of all orders.
 - **Effect on the client's number:** one of its orders during a two-hour sale can hide what ordinary shoppers did.
-- **What I did about it:** planned: leave the account out of the promotion results, and show its revenue in separate columns.
+- **What I did about it:** left the account out of the promotion results, and gave its revenue two columns of its own.
 - **Residual risk:** medium. That it is a reseller is my reading of the pattern, not a confirmed fact.
 
 ### F-05: one sale shows no discount on app orders — Severity: High
@@ -110,8 +137,8 @@ that looks normal ranks above one that looks odd.
 - **Scale:** 1,884 order lines. Every other promoted line has the promised discount.
 - **Effect on the client's number:** revenue of that sale is too high by up to GHS 347,582.64, the discounts
   promised, before cancelled orders are taken out.
-- **What I did about it:** planned: apply Finance's 1,884 corrections, one for each of these lines, and show the
-  figures before and after. They add up to GHS 347,582.51, 13 pesewas less, because single lines are rounded
+- **What I did about it:** applied Finance's 1,884 corrections, one for each of these lines, and kept the old discount
+  beside the new one in the table `corrections`. They add up to GHS 347,582.51, 13 pesewas less, because single lines are rounded
   differently.
 - **Residual risk:** low.
 
@@ -126,8 +153,8 @@ that looks normal ranks above one that looks odd.
 - **Effect on the client's number:** the analyst's report counts these lines, because it picks them by time and
   category. If the
   shoppers did get the discount, revenue is too high. If they did not, they paid more than they saw.
-- **What I did about it:** planned: count every line by its time and category, with or without a code,
-  and show the lines without one in their own column
+- **What I did about it:** counted every line by its time and category, with or without a code. The column
+  `lines_without_code` shows how many have none
   ([ADR-005](../decisions/ADR-005-comparable-ordinary-days.md)).
 - **Residual risk:** high. The data cannot explain it.
 
@@ -138,7 +165,7 @@ that looks normal ranks above one that looks odd.
 - **Scale:** 7.4% to 14.3% of each month's lines. Only November 2025, exported again later, has none.
 - **Effect on the client's number:** revenue is probably slightly too high. Of November's 31,012 pending lines,
   5.6% were cancelled and 3.7% returned in the end.
-- **What I did about it:** planned: keep the rows and state the share still pending beside revenue figures.
+- **What I did about it:** kept the rows with the status they have. A newer export replaces them when it arrives.
 - **Residual risk:** medium, until Kloud Kart exports the older months again.
 
 ### F-08: three days of events arrive twice — Severity: Medium
@@ -149,7 +176,7 @@ that looks normal ranks above one that looks odd.
 - **Scale:** 429,495 events, from 23:22 on 9 February to 00:22 on 13 February 2026.
 - **Effect on the client's number:** no promotion ran on those days. They would look like unusually busy ordinary
   days, and make promotions compared with them look weaker.
-- **What I did about it:** planned: keep one row per `event_id`.
+- **What I did about it:** kept one row per `event_id`. The other is in `quarantine` with the reason `resent copy`.
 - **Residual risk:** low. Both copies are the same in every column compared.
 
 ### F-09: prices change unit — Severity: Medium
@@ -160,7 +187,7 @@ that looks normal ranks above one that looks odd.
 - **Scale:** every event with a price since 13 July 2025. Order prices are always in cedis.
 - **Effect on the client's number:** none in the analyst's report, which takes revenue from orders. Any figure
   built on event prices would be 100 times too high.
-- **What I did about it:** planned: divide by 100 into an exact decimal column.
+- **What I did about it:** divided by 100 into an exact decimal column. A price above the list price stops the run.
 - **Residual risk:** low. After converting, no price is above the list price.
 
 ### F-10: guests share customer number 0 — Severity: Medium
@@ -171,7 +198,7 @@ that looks normal ranks above one that looks odd.
 - **Scale:** 22,725,749 raw events with customer `0`.
 - **Effect on the client's number:** none on sales, because guests never buy. Counts per customer would be wrong,
   and one huge "customer" makes work uneven in Spark.
-- **What I did about it:** planned: turn `0` into empty.
+- **What I did about it:** turned `0` into empty.
 - **Residual risk:** low.
 
 ### F-11: seven corrections need care — Severity: Medium
@@ -181,7 +208,7 @@ that looks normal ranks above one that looks odd.
   (check 8).
 - **Scale:** 7 of 1,891 rows. The 5 unmatched ones are worth GHS 1,136.00.
 - **Effect on the client's number:** small. Applied as a difference, a repeat would count twice.
-- **What I did about it:** planned: apply each correction once and quarantine the 5 for Finance.
+- **What I did about it:** applied each correction once. The 2 repeats and the 5 unmatched ones are in `quarantine`.
 - **Residual risk:** low for the history. Finance still has 5 refunds that match nothing.
 
 ### F-12: a folder is not a day — Severity: Medium
@@ -191,8 +218,9 @@ that looks normal ranks above one that looks odd.
 - **Scale:** up to 4 days late on the new platform, and 7 for the resent file. On the old one, 158,061 events are
   in the folder of the month after they happened.
 - **Effect on the client's number:** redoing one month from its own folders would lose its latest events.
-- **What I did about it:** planned: decide the month by the event's time, and read later folders as well.
-- **Residual risk:** medium. A future file could arrive later than any seen so far.
+- **What I did about it:** decided the month by the event's time. A run for one month reads every file whose recorded
+  first and last times touch that month, whatever its folder is called.
+- **Residual risk:** low. A file that arrives much later is still found, but its month must be run again.
 
 ### F-13: free gifts look like sales — Severity: Medium
 
@@ -201,7 +229,7 @@ that looks normal ranks above one that looks odd.
 - **Scale:** 10,773 order lines after removing repeats, all given while a promotion ran.
 - **Effect on the client's number:** none on revenue. In the 25 promotions that include groceries, gifts are
   2.3% to 6.1% of the order lines, so items sold look better than they were by that much.
-- **What I did about it:** planned: keep and mark them, and leave them out of items sold and conversion.
+- **What I did about it:** kept them with the mark `is_gift`, and left them out of the promotion results.
 - **Residual risk:** low.
 
 ### F-14: the same fields change type — Severity: Low
@@ -212,7 +240,7 @@ that looks normal ranks above one that looks odd.
 - **Scale:** two versions of the clickstream and two of the orders. Every file matches one of them.
 - **Effect on the client's number:** none today. A program that guesses types could drop a column or fail to match
   customers.
-- **What I did about it:** planned: declare a schema for each version, and stop if a file matches none.
+- **What I did about it:** declared a schema for each version. A file that matches none stops the run.
 - **Residual risk:** low.
 
 ### F-15: events outside the two years — Severity: Low
@@ -221,7 +249,7 @@ that looks normal ranks above one that looks odd.
 - **How I detected it:** comparing event times with the period in the brief (check 6).
 - **Scale:** 583 events, none of them a purchase.
 - **Effect on the client's number:** none.
-- **What I did about it:** planned: quarantine them with that reason.
+- **What I did about it:** put them in `quarantine` with the reason `outside the two years`.
 - **Residual risk:** none known.
 
 ## Looked wrong, is not wrong
@@ -242,7 +270,7 @@ that looks normal ranks above one that looks odd.
 | Did shoppers on the 55,568 lines without a promotion code pay the full price (F-06)? | Kloud Kart, orders team | it decides what each promotion earned |
 | Is the large account a reseller, and should promotions count it (F-04)? | Nana | it is 35.4% of the value of all orders |
 | What happened to orders still pending (F-07)? | Kloud Kart, orders team | revenue is provisional until then |
-| Was the shop closed for 46 hours on 12 and 13 July 2025, when the platform changed? | Kloud Kart, storefront team | both sources are silent. If it was open, two days are missing from both. Planned: leave these days out of ordinary days |
+| Was the shop closed for 46 hours on 12 and 13 July 2025, when the platform changed? | Kloud Kart, storefront team | both sources are silent. If it was open, two days are missing from both. These days are never used as ordinary days |
 | Why were app orders stamped one hour late (F-03)? | Kloud Kart, app team | if the cause is still there, it can happen again |
 | Do `view` and `add_to_cart` mean the same as the old names (F-02)? | Kloud Kart, storefront team | all comparisons between the two platforms depend on it |
 | Which orders do 5 refunds belong to (F-11)? | Finance | GHS 1,136.00 of refunds match no order |

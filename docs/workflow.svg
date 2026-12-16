@@ -17,9 +17,8 @@
 <line x1="330" y1="522" x2="270" y2="522" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
 <line x1="620" y1="522" x2="680" y2="522" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
 <line x1="475" y1="558" x2="475" y2="590" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
-<line x1="620" y1="626" x2="680" y2="626" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="330" y1="626" x2="270" y2="626" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
 <line x1="475" y1="662" x2="475" y2="694" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
-<line x1="330" y1="730" x2="270" y2="730" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
 <line x1="620" y1="730" x2="680" y2="730" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
 <line x1="475" y1="766" x2="475" y2="798" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>
 <line x1="330" y1="834" x2="270" y2="834" stroke="#444" stroke-width="1.5" marker-end="url(#a)" stroke-dasharray="5 4"/>
@@ -29,13 +28,13 @@
 <text x="475.0" y="121" text-anchor="middle" font-size="12" fill="#222">events, orders, products, promotions, corrections</text>
 <rect x="330" y="174" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
 <text x="475.0" y="205" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">1. Extract</text>
-<text x="475.0" y="225" text-anchor="middle" font-size="12" fill="#222">read each source with a fixed list of columns</text>
+<text x="475.0" y="225" text-anchor="middle" font-size="12" fill="#222">check every file, and choose the ones to read</text>
 <rect x="20" y="174" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
 <text x="145.0" y="205" text-anchor="middle" font-size="13" fill="#111">Every file has the columns we expect</text>
-<text x="145.0" y="225" text-anchor="middle" font-size="13" fill="#222">A product keeps its stored category</text>
+<text x="145.0" y="225" text-anchor="middle" font-size="13" fill="#222">Catalogue and calendar agree</text>
 <rect x="330" y="278" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
 <text x="475.0" y="309" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">2. Transform</text>
-<text x="475.0" y="329" text-anchor="middle" font-size="12" fill="#222">fix units, names, times and repeats</text>
+<text x="475.0" y="329" text-anchor="middle" font-size="12" fill="#222">fix units, names and times, and set repeats aside</text>
 <rect x="20" y="278" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
 <text x="145.0" y="309" text-anchor="middle" font-size="13" fill="#111">Rows read = kept + left out</text>
 <text x="145.0" y="329" text-anchor="middle" font-size="13" fill="#222">+ rows of other months</text>
@@ -43,7 +42,7 @@
 <text x="475.0" y="413" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">3. Load on a branch</text>
 <text x="475.0" y="433" text-anchor="middle" font-size="12" fill="#222">readers still see the old version</text>
 <rect x="20" y="382" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
-<text x="145.0" y="413" text-anchor="middle" font-size="13" fill="#111">Keys are unique and never empty</text>
+<text x="145.0" y="413" text-anchor="middle" font-size="13" fill="#111">Keys are unique, values are possible</text>
 <text x="145.0" y="433" text-anchor="middle" font-size="13" fill="#222">Rows written = rows kept</text>
 <rect x="680" y="382" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
 <text x="830.0" y="413" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">events, order_lines, quarantine</text>
@@ -53,24 +52,22 @@
 <text x="475.0" y="537" text-anchor="middle" font-size="12" fill="#222">apply Finance's corrections on the branch</text>
 <rect x="20" y="486" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
 <text x="145.0" y="517" text-anchor="middle" font-size="13" fill="#111">Every line's net amount is right</text>
-<text x="145.0" y="537" text-anchor="middle" font-size="13" fill="#222">One order has one time and one buyer</text>
+<text x="145.0" y="537" text-anchor="middle" font-size="13" fill="#222">Storefront and orders agree</text>
 <rect x="680" y="486" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
 <text x="830.0" y="517" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">order_lines</text>
 <text x="830.0" y="537" text-anchor="middle" font-size="12" fill="#222">hidden version, corrected</text>
 <rect x="330" y="590" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
-<text x="475.0" y="621" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">5. Publish</text>
-<text x="475.0" y="641" text-anchor="middle" font-size="12" fill="#222">show each new version in one step</text>
-<rect x="680" y="590" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
-<text x="830.0" y="621" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">events, order_lines, quarantine,</text>
-<text x="830.0" y="641" text-anchor="middle" font-size="12" fill="#222">products, promotions, corrections: now visible</text>
+<text x="475.0" y="621" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">5. Measure promotions</text>
+<text x="475.0" y="641" text-anchor="middle" font-size="12" fill="#222">compare with ordinary days, on the branch</text>
+<rect x="20" y="590" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
+<text x="145.0" y="621" text-anchor="middle" font-size="13" fill="#111">Every promotion has ordinary days</text>
+<text x="145.0" y="641" text-anchor="middle" font-size="13" fill="#222">and two results</text>
 <rect x="330" y="694" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
-<text x="475.0" y="725" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">6. Measure promotions</text>
-<text x="475.0" y="745" text-anchor="middle" font-size="12" fill="#222">compare with ordinary days</text>
-<rect x="20" y="694" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
-<text x="145.0" y="735" text-anchor="middle" font-size="13" fill="#111">Two results for every promotion</text>
+<text x="475.0" y="725" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">6. Publish</text>
+<text x="475.0" y="745" text-anchor="middle" font-size="12" fill="#222">show each new version in one step</text>
 <rect x="680" y="694" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
-<text x="830.0" y="725" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">promo_performance</text>
-<text x="830.0" y="745" text-anchor="middle" font-size="12" fill="#222">what Nana's decision needs</text>
+<text x="830.0" y="725" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">all seven tables</text>
+<text x="830.0" y="745" text-anchor="middle" font-size="12" fill="#222">now visible to Adwoa, Nana and Module 5B</text>
 <rect x="330" y="798" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
 <text x="475.0" y="829" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">7. Reconcile</text>
 <text x="475.0" y="849" text-anchor="middle" font-size="12" fill="#222">count again, then mark the run complete</text>

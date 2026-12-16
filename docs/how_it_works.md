@@ -1,6 +1,7 @@
 # How it works
 
-**Status:** design, 16 December 2026. Nothing on this page is built yet.
+**Status:** built, 16 December 2026. Run it with `python run.py rebuild history`. The code of each stage is in
+[src/pipeline](../src/pipeline), and [main.py](../src/pipeline/main.py) runs the stages in this order.
 
 ## The workflow
 
@@ -17,33 +18,34 @@ To change the diagram, open [workflow.drawio](workflow.drawio) at app.diagrams.n
 | 2. Transform | applies the fixes for the findings in [data_findings.md](data_findings.md), and gives every row that is left out a reason | nothing has changed |
 | 3. Load on a branch | writes `events`, `order_lines` and `quarantine` to a branch, a hidden version of each table | hidden branches, which the next run removes before it starts |
 | 4. Correct | applies Finance's corrections to the branch of `order_lines` | the same |
-| 5. Publish | replaces the small tables (`products`, `promotions`, `corrections`), then shows each branch to readers in one step; a full rebuild first names the version before the corrections `before_corrections` | some tables may be new and others old |
-| 6. Measure promotions | fills `promo_performance` from the published tables | new tables, with the old promotion results |
+| 5. Measure promotions | compares every promotion with ordinary days, using the branches | the same |
+| 6. Publish | replaces the small tables (`products`, `promotions`, `corrections`, `promo_performance`), then shows each branch to readers in one step; a full rebuild first names the version before the corrections `before_corrections` | some tables may be new and others old |
 | 7. Reconcile | counts every raw row again, then marks the run as complete in `run_log` | new tables, but the run is not marked as complete |
 
 - **Every stage can be repeated.** After any failure, the same command is run again from the start.
-- **A run is finished only when `run_log` says so.** Until then, nobody should rely on the results of stages 5 to 7.
+- **A run is finished only when `run_log` says so.** Until then, nobody should rely on the tables.
+- **Half-published tables are noticed.** Publishing takes a few seconds, one table after the other. If a run dies in
+  those seconds, `run_log` shows that it started to publish and never completed. The pipeline then refuses any other
+  month until the same command, or a full rebuild, has finished.
 - **One month or everything:** both use the same stages. A run for one month replaces only that month in `events`,
   `order_lines` and `quarantine`. `promo_performance` is small and is always calculated again in full.
 - **One run at a time.** A run holds a lock on a file in the same volume as the tables, and a second run refuses to
   start. The operating system releases the lock when the program ends, also after a crash, so a dead run
-  cannot block the next one. Phase 5 tests this.
+  cannot block the next one.
+- **These claims are rehearsed.** `python run.py rehearse` kills a run, starts two at once, and damages a copy of an
+  export, on the practice data.
 
 ### Which files one month needs
 
-Files are named after the day or month they arrived, so a month is spread over more than its own files (F-12).
+Files are named after the day or month they arrived, so the rows of one month are spread over several folders (F-12).
+The names are not used. Every Parquet file records the earliest and the latest time it holds, and the pipeline reads
+every file whose times touch the month. For March 2026 that is 34 of the 9,229 event files.
 
-| Source | Files read for one month | Why |
-|---|---|---|
-| Events, new platform | from the first day of the month to 7 days after its end | events arrive up to 4 days late, and the resent file was 7 days late |
-| Events, old platform | the folder of the month and the next one | events arrive up to 2.8 days late |
-| Orders | every export that covers the month | one export, or two for November 2025 (F-01) |
-| Corrections, products, promotions | everything | they are small |
-
-- These files also hold events of other months. They are counted in `run_log` as "belongs to another month", so
-  that the rows still add up: rows read = rows kept + rows left out + rows of other months.
-- An event that arrives later than 7 days would be missed by a run for one month, but not by a full rebuild. The
-  full rebuild writes the longest delay to `run_log`, and stops if it is more than 7 days.
+- Order files are also read if they start up to one hour after the month, because app orders could be stamped an hour
+  late (F-03).
+- The chosen files also hold rows of other months. The run counts them, so that the rows still add up: rows read =
+  rows kept + rows left out + rows of other months.
+- Finance's corrections, the catalogue and the calendar are small and are always read in full.
 
 ## The clean tables
 
@@ -59,7 +61,7 @@ full history of cohort `cohort_1` must give. They come from the reconciliation i
 | `promotions` | one promotion of the calendar | `promo_code` | 74 |
 | `corrections` | one correction of one order line by Finance | `order_id`, `line_no`, `raised_on` | 1,884 |
 | `promo_performance` | one promotion, seen in its own category or in the whole shop | `promo_code`, `scope` | 148 |
-| `quarantine` | one raw row that was left out, and why | `source`, `row_key`, `reason` | 650,896 |
+| `quarantine` | one raw row that was left out, and why | none: the same row can arrive three times | 650,896 |
 | `run_log` | one check or rule in one run | `run_id`, `stage`, `rule` | grows with every run |
 
 `promo_performance` has 148 rows because each of the 74 promotions has two results (74 × 2). The quarantine count is 429,495 resent events + 583 events outside the two years + 220,811 older copies of order
@@ -126,7 +128,8 @@ Every column is required in both tables.
 
 ### `corrections`
 
-The permanent record of what Finance changed and why. [ADR-003](../decisions/ADR-003-duplicates-and-corrections.md)
+The permanent record of what Finance changed and why. If Finance later sends a shorter list, the earlier corrections
+stay in this table and stay applied. [ADR-003](../decisions/ADR-003-duplicates-and-corrections.md)
 explains how it is applied.
 
 | Column | Type | Required | Meaning |
@@ -168,7 +171,8 @@ discounts and revenue are left out of every column except the two of its own.
 | `row_key` | string | yes | the key of the raw row |
 | `reason` | string | yes | why it was left out, for example `resent copy` |
 | `month` | date | no | first day of the month the row belongs to; empty for corrections |
-| `original_row` | string | yes | the raw row as JSON, so that nothing is lost |
+| `original_row` | string | yes | the raw row as JSON. Empty columns are not listed |
+| `raw_file` | string | yes | the file the row came from |
 | `run_id` | string | yes | the run that left it out |
 
 A run replaces the rows of the months it processes. The rows of `corrections` have no month, so every run replaces all
@@ -198,20 +202,27 @@ not split. Redoing a month replaces its whole date range.
 
 ## Checks that protect the design
 
-These need more explanation than the diagram gives. Each one stops the run before anything is published, and writes
+These need more explanation than the diagram gives. Any run checks all order lines, because a correction can change a
+line of any month. Each one stops the run before anything is published, and writes
 the reason to `run_log`.
 
 | Check | What it prevents |
 |---|---|
 | All lines of one order have the same `ordered_at`, `customer_id`, `channel` and `city` (`status` may differ) | an order with two dates or two buyers |
 | `net_amount_ghs` equals `quantity * unit_price_ghs - discount_ghs` on every row | an old revenue left behind after a correction |
+| No order line has two different corrections raised on the same day | guessing which of the two Finance meant |
+| Every promotion names a category and a product of the catalogue | a misspelled category, which would make the promotion look as if it sold nothing |
+| Every promotion has at least one comparable day | a result with nothing to compare it with |
 | A product in the catalogue has the same category as the one already stored in `products` | a new catalogue silently changing past sales when an old month is processed again |
 
-Two rules for anyone who queries the tables:
+Three rules for anyone who queries the tables:
 
 - Count orders with `COUNT(DISTINCT order_id)`, because an order has one row per line.
 - `net_amount_ghs` is the value of a line, not yet revenue. Choose which statuses count as revenue first.
   [data_findings.md](data_findings.md) states the rule behind its own figures.
+- For a question about persons, add `WHERE customer_id IS NOT NULL`. An empty number means "a guest", and Spark puts
+  all empty values into one group, as if they were one person. To study guests, group by `session_id`, which is
+  never empty. Guests stay in `events`, and the promotion results count them.
 
 ## Why the tables look like this
 
