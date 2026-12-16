@@ -1,0 +1,25 @@
+Command      spark-submit experiments/fix_impact.py
+Started      2026-12-16 08:17:48 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+74 promotions, in their own category unless the column says 'shop'.
+'times' is the result divided by an ordinary day. A promotion counts as changed above 1%,
+or when nothing is left to divide. 'most %' leaves those out.
+Extra revenue of all promotions with every fix: GHS 280.74 million.
+
+                                              revenue, times      views, times   extra GHS     shop
+problem put back                           changed    most % changed    most %     million  flipped
+F-01 November orders counted twice               5     -35.5       0      +0.0      +26.51        0
+F-02 new action names not recognised             0      +0.0      46    +102.8       +0.00        0
+F-03 app orders one hour late                   45     -29.4       0      +0.0      -35.51        0
+F-04 large account counted as a shopper         73    +119.3       0      -0.4     +151.17        3
+F-05 Finance's corrections not applied           1     +11.4       0      +0.0       +0.18        0
+F-08 resent events counted twice                 0      +0.0       4     -21.0       +0.00        0
+F-13 free gifts counted as orders                0      +0.0       0      +0.0       +0.00        0
+
+'shop flipped' counts promotions that move across an ordinary day's revenue of the whole shop,
+so that a loss looks like a gain, or a gain like a loss.
+--- measurement
+Result       finished
+Time         323.4 s
+Peak memory  3,595 MiB

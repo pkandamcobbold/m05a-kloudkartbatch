@@ -1,0 +1,17 @@
+Command      spark-submit experiments/tuning_trial.py
+Started      2026-12-16 04:13:45 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+Times in seconds, sizes in MiB. 'find' is the search for repeats, 'write' the rest.
+'tasks' to 'longest' describe the writing tasks. Queries: median of 5 runs, and the data read.
+
+                           find  write tasks  shuffle   spill  median longest  files  middle   total       two hours       one month       two years
+as built                    271    428    22    7,318   5,428    40.5    47.0    730     1.8   1,393    0.23     1.0    0.98    17.8   16.60   174.3
+write tasks of 64 MiB       232    412   163    7,318       0     4.6     7.7    748     1.8   1,395    0.15     1.1    1.18    17.9   20.72   174.6
+no adaptive execution       240    417   200    7,318       0     3.7    12.9    730     1.8   1,393    0.27     1.1    1.40    17.9   21.29   174.4
+files by month              237    477    24    7,319   6,191    33.4    44.5     25    56.1   1,347    0.34    13.8    1.85    13.8   20.50   167.5
+by month, 8 MiB blocks      291    523    24    7,319   6,276    40.6    57.1     25    60.3   1,454    0.25     3.6    1.01    19.9   18.09   169.7
+--- measurement
+Result       killed by Linux for running out of memory (exit code 137)
+Time         4,867.2 s
+Peak memory  5,591 MiB

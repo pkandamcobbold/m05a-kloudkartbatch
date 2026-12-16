@@ -1,0 +1,28 @@
+Command      spark-submit experiments/uneven_work.py
+Started      2026-12-16 08:28:11 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+Time since the previous action of the same customer, over the whole history.
+Seconds, except the spill in MiB. 'wasted' is the sorting stage's time minus the sum
+of its task times divided by 4 CPUs.
+
+                                    run  seconds  middle task  longest  spill  wasted
+guests counted as customer 0          1     83.0        13.12    59.06    305    11.1
+guests left out                       1     61.7        13.41    15.78      0     2.9
+guests counted as customer 0          2     70.3        11.18    51.24    253     8.9
+guests left out                       2     46.0        11.10    12.28      0     2.7
+guests counted as customer 0          3     89.5        15.88    64.38    307    10.5
+guests left out                       3     50.1        11.33    12.54      0     3.5
+guests counted as customer 0          4     74.7        11.77    56.53    305    11.5
+guests left out                       4     51.6        10.84    14.67      0     3.0
+guests counted as customer 0          5     70.1        11.50    51.97    305     9.8
+guests left out                       5     50.8        10.87    13.70      0     2.9
+
+guests counted as customer 0     median     74.7        11.77    56.53    305    10.5
+guests left out                  median     50.8        11.10    13.70      0     2.9
+guests counted as customer 0: 70.1 to 89.5 s over 5 runs
+guests left out: 46.0 to 61.7 s over 5 runs
+--- measurement
+Result       finished
+Time         847.8 s
+Peak memory  4,821 MiB

@@ -1,0 +1,24 @@
+Command      spark-submit experiments/tuning_trial.py
+Started      2026-12-16 05:50:19 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+Times in seconds, sizes in MiB. 'find' is the search for repeats, 'write' the rest.
+'tasks' to 'longest' describe the writing tasks. Queries: median of 5 runs, and the data read.
+
+                           find  write tasks  shuffle   spill  median longest  files  middle   total       two hours       one month       two years
+write tasks of 64 MiB       290    452   163    7,318       0     5.4     9.8    748     1.8   1,395    0.22     1.1    1.50    17.9   23.76   174.5
+as built                    294    427    22    7,318   5,388    37.5    42.1    730     1.8   1,393    0.20     1.0    1.30    17.8   18.59   174.4
+snappy files                326    481    33    7,318   4,177    28.1    38.9    730     2.5   1,915    0.18     1.5    1.25    26.3   20.63   210.5
+as built                    347    514    22    7,318   5,405    47.4    60.3    730     1.8   1,393    0.24     1.1    1.77    17.8   29.93   174.4
+write tasks of 64 MiB       373    557   163    7,318       0     6.6    18.1    748     1.8   1,395    0.19     1.1    1.55    17.9   24.12   174.5
+
+Time since the previous action of the same customer, over the whole history
+                                 seconds  tasks    spill  median task  longest
+guests counted as customer 0          85     13      253        10.86    53.47
+guests left out                       52     11        0        11.19    13.44
+
+All variants gave the same answers as the finished table.
+--- measurement
+Result       finished
+Time         5,640.8 s
+Peak memory  4,970 MiB
