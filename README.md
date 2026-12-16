@@ -176,6 +176,17 @@ test laptop. You should see a table of errors for the four methods. The results 
 `evidence/comparison_trial.txt`, and [ADR-005](decisions/ADR-005-comparable-ordinary-days.md) explains the
 choice.
 
+## Try the corrections
+
+```bash
+python run.py correction-trial
+```
+
+This tries how Finance's corrections are applied, published and kept, on a temporary table of three rows. It took
+about 40 seconds on the test laptop. You should see ten steps and `All steps behaved as expected`. The results
+are saved in `evidence/correction_trial.txt`, and
+[ADR-003](decisions/ADR-003-duplicates-and-corrections.md) explains the choice.
+
 ## The raw data
 
 Each dataset is a folder under `/home/jovyan/data` in the container, with four parts.
@@ -219,6 +230,8 @@ m05a-kloudkartbatch/
     experiments/layout_trial.py compares monthly and daily files for the events table
     experiments/comparison_trial.py
                                 tests which ordinary days a promotion is compared with
+    experiments/correction_trial.py
+                                tries how corrections are applied, on three rows
     profiling/profile_sources.ipynb
                                 looks at every raw source, one check per section
   docs/data_findings.md         every problem in the raw data, ranked by risk to the decision
@@ -228,6 +241,8 @@ m05a-kloudkartbatch/
                                 why the analyst's report is killed, and what finishes
   decisions/                    one record per design decision
     ADR-002-table-layout.md     how the tables are split into files
+    ADR-003-duplicates-and-corrections.md
+                                which copy is kept, and how corrections are applied
     ADR-005-comparable-ordinary-days.md
                                 which days a promotion is compared with
   evidence/                     saved measurements
@@ -247,6 +262,7 @@ m05a-kloudkartbatch/
     duckdb_vs_spark_history.txt DuckDB's numbers against Spark's at 100%
     layout_trial.txt            three file layouts compared on three months
     comparison_trial.txt        four ways to choose ordinary days, tested
+    correction_trial.txt        corrections applied, published and kept, step by step
 ```
 
 `run.py` also writes `logs/run.log` on your computer: one line per command with its start time

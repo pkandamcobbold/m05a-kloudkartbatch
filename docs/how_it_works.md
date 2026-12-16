@@ -5,7 +5,7 @@ parts of the pipeline are added here as they are designed.
 
 ## The clean tables
 
-There are seven tables, all in the Iceberg catalog `lake`, in the namespace `kk`. The row counts are what the
+There are eight tables, all in the Iceberg catalog `lake`, in the namespace `kk`. The row counts are what the
 full history of cohort `cohort_1` must give. They come from the reconciliation in
 [data_findings.md](data_findings.md), which also explains the findings named here (F-01 to F-15).
 
@@ -15,6 +15,7 @@ full history of cohort `cohort_1` must give. They come from the reconciliation i
 | `order_lines` | one product line of one order | `order_id`, `line_no` | 5,089,479 |
 | `products` | one product of the catalogue | `product_id` | 1,200 |
 | `promotions` | one promotion of the calendar | `promo_code` | 74 |
+| `corrections` | one correction of one order line by Finance | `order_id`, `line_no`, `raised_on` | 1,884 |
 | `promo_performance` | one promotion, seen in its own category or in the whole shop | `promo_code`, `scope` | 148 |
 | `quarantine` | one raw row that was left out, and why | `source`, `row_key`, `reason` | 650,896 |
 | `run_log` | one check or rule in one run | `run_id`, `stage`, `rule` | grows with every run |
@@ -66,6 +67,20 @@ places. "Required" means a row without the value is refused.
 They keep the columns and types of the raw files. In `promotions`, the discount becomes an integer, and the start
 and end become timestamps named `starts_at` and `ends_at`. A category of `ALL` means every category.
 
+### `corrections`
+
+The permanent record of what Finance changed and why. [ADR-003](../decisions/ADR-003-duplicates-and-corrections.md)
+explains how it is applied.
+
+| Column | Type | Required | Meaning |
+|---|---|---|---|
+| `order_id` | string | yes | key, part 1; must exist in `order_lines` |
+| `line_no` | integer | yes | key, part 2; must exist in `order_lines` |
+| `raised_on` | date | yes | key, part 3; when Finance raised it |
+| `old_discount_ghs` | decimal(12,2) | yes | the discount before this correction |
+| `correct_discount_ghs` | decimal(12,2) | yes | the discount Finance says is right, between 0 and the line's full price |
+| `reason` | string | yes | Finance's own words |
+
 ### `promo_performance`
 
 Each promotion has two rows, because a promotion can gain in its own category and still lower the revenue of the
@@ -111,6 +126,16 @@ shop. [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md) explains the c
 `events` is split into files by day, and `order_lines` and `quarantine` by month. The other tables are small and are
 not split. Redoing a month replaces its whole date range.
 [ADR-002](../decisions/ADR-002-table-layout.md) explains why, with measurements.
+
+## How a run changes the tables
+
+Each large table is prepared out of sight and shown in one step:
+
+1. Load the rows on a branch, a hidden version of the table.
+2. In a full rebuild, tag that version as `before_corrections`.
+3. Apply the rows of `corrections`.
+4. Run the checks below. If one fails, the run stops and readers keep the old version.
+5. Publish the branch.
 
 ## Checks that protect the design
 

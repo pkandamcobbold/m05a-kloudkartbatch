@@ -41,7 +41,7 @@ results are in [layout_trial.txt](../evidence/layout_trial.txt). To repeat them,
 | `events` | day of `event_ts` | `event_ts` |
 | `order_lines` | month of `ordered_at` | `ordered_at` |
 | `quarantine` | `month` | not sorted |
-| `products`, `promotions`, `promo_performance`, `run_log` | not split, they are small | not sorted |
+| `products`, `promotions`, `corrections`, `promo_performance`, `run_log` | not split, they are small | not sorted |
 
 - **The pipeline replaces a month by its date range**, never by "the days that have new rows".
 - **Files are compressed with zstd**, which is also Iceberg's default. It was not compared with anything yet.
