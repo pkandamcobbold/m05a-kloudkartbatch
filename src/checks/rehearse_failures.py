@@ -10,6 +10,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -21,14 +22,19 @@ from pyspark.sql import functions as F
 from pipeline.config import PipelineError
 from pipeline.contracts import ORDERS
 from pipeline.extract import find_files
+from pipeline.load import replace_rows
+from pipeline.maintain import WAREHOUSE
+from pipeline.upgrade import RECENT
 
 NAMESPACE = "lake.kk_dev"
 MONTH = "2026-03"  # the month of sale FS2603A, whose lines Finance corrected
 OTHER_MONTH = "2026-02"
 IN_MONTH = {"events": "event_ts", "order_lines": "ordered_at"}
-PIPELINE = ["spark-submit", "pipeline/main.py", "--dataset", "dev"]
+# Two programs share 6 GB here: this one (run.py gives it 1 GB), and the one it starts.
+SPARK_SUBMIT = ["spark-submit", "--driver-memory", "2g"]
+PIPELINE = [*SPARK_SUBMIT, "pipeline/main.py", "--dataset", "dev"]
+UPGRADE = [*SPARK_SUBMIT, "pipeline/upgrade.py", "--dataset", "dev"]
 RAW_FOLDER = Path("/home/jovyan/data/dev")
-DAMAGED_FOLDER = Path("/tmp/rehearsal")
 SECONDS_TO_START = 300
 
 
@@ -39,7 +45,6 @@ class Tables:
         self.spark = (SparkSession.builder.appName("rehearse_failures")
                       .config("spark.sql.session.timeZone", "UTC")
                       .config("spark.sql.catalog.lake.cache-enabled", False)
-                      .config("spark.driver.memory", "1g")
                       .config("spark.ui.enabled", False).getOrCreate())
         self.spark.sparkContext.setLogLevel("ERROR")
 
@@ -62,6 +67,16 @@ class Tables:
                     f"SELECT DISTINCT _file AS path FROM {NAMESPACE}.{table} "
                     f"WHERE date_format({time_column}, 'yyyy-MM') <> '{MONTH}'").collect()}
 
+    def files_of_no_version(self):
+        """Return the data files on disk that no version of a table uses."""
+        lost = set()
+        for name in IN_MONTH:
+            used = {row.file_path.removeprefix("file:") for row in self.spark.sql(
+                f"SELECT file_path FROM {NAMESPACE}.{name}.all_data_files").collect()}
+            folder = WAREHOUSE / NAMESPACE.removeprefix("lake.") / name / "data"
+            lost |= {str(path) for path in folder.rglob("*.parquet")} - used
+        return lost
+
     def newest_run(self):
         return self.spark.sql(f"SELECT max(run_id) AS id FROM {NAMESPACE}.run_log").first().id
 
@@ -79,7 +94,12 @@ def run_pipeline(*arguments):
 
 
 def recover(*arguments):
-    return subprocess.run(["spark-submit", "pipeline/recover.py", "--dataset", "dev", *arguments],
+    return subprocess.run([*SPARK_SUBMIT, "pipeline/recover.py", "--dataset", "dev", *arguments],
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8")
+
+
+def maintain(*arguments):
+    return subprocess.run([*SPARK_SUBMIT, "pipeline/maintain.py", "--dataset", "dev", *arguments],
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8")
 
 
@@ -122,7 +142,7 @@ def rehearse_second_run(tables, before):
     files_after = tables.files_of_other_months()
     assert files_before == files_after
     show(f"process {MONTH} again", "every table has the same rows, and the other months kept "
-                                   f"all {len(files_after)} files")
+                                   f"all {len(files_after):,} files")
 
 
 def rehearse_two_runs(tables, before):
@@ -149,6 +169,33 @@ def rehearse_killed_run(tables, before):
     assert result.returncode == 0, result.stdout[-2000:]
     assert "complete" in tables.last_run() and tables.fingerprint() == before
     show("run the same command again", "finished, with the same rows")
+
+
+def rehearse_clean_up(tables, before):
+    """Kill a run again, then remove everything it left, on the same day.
+
+    When the kill comes between two files, no lost file is left. So one is added by hand.
+    """
+    killed = start_pipeline_until("every product keeps its stored category", "--month", MONTH)
+    newest = f"SELECT snapshot_id FROM {NAMESPACE}.events.refs WHERE name = 'work'"
+    visible = f"SELECT snapshot_id FROM {NAMESPACE}.events.refs WHERE name = 'main'"
+    wait_until(lambda: len(tables.spark.sql(f"{newest} EXCEPT {visible}").collect()) == 1)
+    hidden = tables.spark.sql(newest).first().snapshot_id  # events are written, orders are not
+    kill(killed)
+    file = Path(tables.spark.sql(
+        f"SELECT file_path FROM {NAMESPACE}.events.files LIMIT 1").first()[0].removeprefix("file:"))
+    shutil.copy(file, file.with_name(f"lost-{file.name}"))
+    versions = recover("--versions").stdout
+    line = next(line for line in versions.splitlines() if str(hidden) in line)
+    assert "never (work)" in line, line
+    show("ask the table's own history", "the new version is hidden: readers never saw it")
+    lost = tables.files_of_no_version()
+    result = maintain("--after-failure")
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert lost and not tables.files_of_no_version() and tables.fingerprint() == before
+    assert tables.spark.sql(f"SELECT 1 FROM {NAMESPACE}.events.snapshots "
+                            f"WHERE snapshot_id = {hidden}").isEmpty()
+    show("clean up on the same day", f"{len(lost)} lost files and the hidden version are gone")
 
 
 def rehearse_half_published(tables, before):
@@ -191,18 +238,52 @@ def rehearse_maintenance(tables, before):
     earlier_run = tables.newest_run()
     result = run_pipeline("--month", MONTH)
     assert result.returncode == 0, result.stdout[-2000:]
-    result = subprocess.run(["spark-submit", "pipeline/maintain.py", "--dataset", "dev"],
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8")
+    files_before = tables.files_of_other_months()
+    result = maintain()
     assert result.returncode == 0, result.stdout[-2000:]
     assert "complete" in tables.last_run() and tables.fingerprint() == before
-    show("remove old versions", "every table has the same rows")
+    files_after = tables.files_of_other_months()
+    assert files_after == files_before, f"{len(files_after - files_before)} files were rewritten"
+    show("remove old versions",
+         f"same rows, and the same {len(files_after):,} files of other months")
     result = recover("--roll-back-to", earlier_run)
     assert result.returncode == 0, result.stdout[-2000:]
     assert tables.fingerprint() == before
     show("roll back to the run before the last one", "its versions were kept")
 
 
-def rehearse_changed_column():
+def rehearse_upgrade(tables, before):
+    """Give the practice tables their older form, then upgrade them, and kill the first try.
+
+    If this rehearsal stops halfway, `python run.py upgrade dev` repairs the practice tables.
+    """
+    events = f"{NAMESPACE}.events"
+    tables.spark.sql(f"ALTER TABLE {NAMESPACE}.order_lines DROP COLUMN correction_reason")
+    tables.spark.sql(f"ALTER TABLE {events} DROP PARTITION FIELD category")
+    replace_rows(tables.spark.table(events).where(RECENT), events, RECENT)
+    older_form = tables.fingerprint()
+    assert older_form != before  # the reasons are gone
+    result = run_pipeline("--month", MONTH)
+    assert result.returncode != 0 and "Run `upgrade` first" in result.stdout, result.stdout[-2000:]
+    show("run the pipeline on tables of an older form", "refused: upgrade first")
+
+    killed = subprocess.Popen(UPGRADE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              start_new_session=True)
+    branch = f"SELECT name FROM {events}.refs WHERE name = 'work'"
+    wait_until(lambda: not tables.spark.sql(branch).isEmpty())
+    kill(killed)
+    assert "complete" not in tables.last_run()
+    assert tables.fingerprint() == older_form  # the new column is there, but still empty
+    show("kill an upgrade while it writes", "readers see the same rows")
+
+    result = subprocess.run(UPGRADE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            encoding="utf-8")
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert "complete" in tables.last_run() and tables.fingerprint() == before
+    show("run the upgrade again", "finished, with the rows and reasons of a full rebuild")
+
+
+def rehearse_changed_column(damaged_folder):
     """Damage a copy of one export in three ways. Each must be found before anything runs."""
     export = sorted((RAW_FOLDER / "orders").rglob("*.parquet"))[-1]
     table = pq.read_table(export)
@@ -220,12 +301,12 @@ def rehearse_changed_column():
             table.append_column("voucher", pa.nulls(table.num_rows, pa.string())),
             "unknown column 'voucher'"),
     }
-    copy = DAMAGED_FOLDER / export.relative_to(RAW_FOLDER)
+    copy = damaged_folder / export.relative_to(RAW_FOLDER)
     for name, (changed, expected) in damaged.items():
         copy.parent.mkdir(parents=True, exist_ok=True)
         pq.write_table(changed, copy)
         try:
-            find_files(DAMAGED_FOLDER, ORDERS)
+            find_files(damaged_folder, ORDERS)
         except PipelineError as problem:
             assert expected in str(problem) and copy.name in str(problem), str(problem)
         else:
@@ -238,16 +319,16 @@ def main():
     if "complete" not in tables.last_run():
         sys.exit("The practice tables need a finished run first: python run.py rebuild dev")
     before = tables.fingerprint()
-    try:
-        rehearse_changed_column()
-        rehearse_second_run(tables, before)
-        rehearse_two_runs(tables, before)
-        rehearse_killed_run(tables, before)
-        rehearse_half_published(tables, before)
-        rehearse_rollback(tables, before)
-        rehearse_maintenance(tables, before)
-    finally:
-        shutil.rmtree(DAMAGED_FOLDER, ignore_errors=True)
+    with tempfile.TemporaryDirectory() as folder:
+        rehearse_changed_column(Path(folder))
+    rehearse_second_run(tables, before)
+    rehearse_two_runs(tables, before)
+    rehearse_killed_run(tables, before)
+    rehearse_clean_up(tables, before)
+    rehearse_half_published(tables, before)
+    rehearse_rollback(tables, before)
+    rehearse_maintenance(tables, before)
+    rehearse_upgrade(tables, before)
     print("All rehearsals ended as expected.")
 
 

@@ -1,0 +1,38 @@
+Command      spark-submit pipeline/recover.py --dataset history --versions
+Started      2026-12-16 22:38:16 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+made (GMT)           version              change      files added  removed         rows  seen by readers
+events
+2026-12-16 21:46:06  2342093591151381912  overwrite           155      155  107,493,310  yes, now
+2026-12-16 21:43:49  5282057565103424652  overwrite           155      155  107,493,310  earlier, from 21:45:01
+order_lines
+2026-12-16 21:46:28  4302664502272447200  overwrite             1        1    5,089,479  yes, now
+2026-12-16 21:46:10  1979297598824184394  overwrite             1        1    5,089,479  never
+2026-12-16 21:43:54  3876530422629089468  overwrite             1        1    5,089,479  earlier, from 21:45:01
+2026-12-16 20:20:02  4006530605133326710  overwrite            24       24    5,089,479  never (before_corrections)
+products
+2026-12-16 21:47:07  5715607101132829014  overwrite             1        1        1,200  yes, now
+2026-12-16 21:45:01  3891174971486142009  overwrite             1        1        1,200  earlier, from 21:45:01
+promotions
+2026-12-16 21:47:07  725010885162641395   overwrite             1        1           74  yes, now
+2026-12-16 21:45:01  7885673041493735007  overwrite             1        1           74  earlier, from 21:45:01
+corrections
+2026-12-16 21:47:07  1763230324613399730  overwrite             1        1        1,884  yes, now
+2026-12-16 21:45:01  511469167567273470   overwrite             1        1        1,884  earlier, from 21:45:01
+promo_performance
+2026-12-16 21:47:07  3728759648020292723  overwrite             1        1          148  yes, now
+2026-12-16 21:45:01  3353926903877913323  overwrite             1        1          148  earlier, from 21:45:01
+quarantine
+2026-12-16 21:46:22  6461939403291657157  append                1        0      650,896  yes, now
+2026-12-16 21:46:10  7478743224886851047  delete                0        1      650,889  never
+2026-12-16 21:44:15  2963484213872134197  append                1        0      650,896  earlier, from 21:45:01
+run_log
+2026-12-16 22:35:11  1007363052458530873  append                1        0        4,128  yes, now
+2026-12-16 22:35:10  7404258836185886292  append                1        0        4,127  earlier, from 22:35:10
+2026-12-16 22:34:58  1956310877031922687  append                1        0        4,123  earlier, from 22:34:58
+2026-12-16 21:48:35  2197624714638854484  append                1        0        4,122  earlier, from 21:48:35
+--- measurement
+Result       finished
+Time         20.4 s
+Peak memory  792 MiB

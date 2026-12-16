@@ -2,6 +2,9 @@
 
 Started by `python run.py maintain`. The rows that readers see do not change. Run it after a
 few runs of the pipeline, because every run leaves the files of the version before it.
+
+`python run.py clean-up` starts it with --after-failure. It then only removes what a killed run
+left behind, and it does not wait a day.
 """
 
 import argparse
@@ -14,12 +17,13 @@ from pyspark.sql import SparkSession
 
 from pipeline.config import NAMESPACES, PipelineError
 from pipeline.contracts import TABLES
+from pipeline.load import BRANCH
 from pipeline.run_log import COMPLETE, NEW_VERSION, STARTED, RunLog, only_one_run
 
 WAREHOUSE = Path("/home/jovyan/lake/warehouse")
 KEEP_RUNS = 2  # `rollback` can return to the latest run, and to the one before it
-# A killed run leaves files that belong to no version. Iceberg only deletes such files when
-# they are more than a day old, so that it never touches a file that is being written.
+# A killed run leaves files that belong to no version. Iceberg's own command only deletes such
+# files when they are more than a day old, so that it never touches a file that is being written.
 LOST_FILE_AGE = timedelta(days=1, minutes=1)
 MIB = 1024**2
 
@@ -54,24 +58,83 @@ def oldest_version_to_keep(spark, namespace, name, now):
     return made or now  # nobody returns the run log itself to an older version
 
 
+def join_small_files(spark, table):
+    """Join the files of a table, unless it holds files in two layouts.
+
+    Iceberg would then also rewrite every file in the older layout. After an upgrade, that is
+    21 months of events (ADR-006).
+    """
+    if spark.sql(f"SELECT DISTINCT spec_id FROM lake.{table}.files").count() > 1:
+        return "two layouts, so no files were joined"
+    joined = spark.sql(f"CALL lake.system.rewrite_data_files(table => '{table}')").first()
+    return (f"joined {joined.rewritten_data_files_count} files into "
+            f"{joined.added_data_files_count}")
+
+
 def tidy(spark, namespace, name):
     """Run Iceberg's three clean-up jobs on one table. Return what each of them did."""
     table = f"{namespace.removeprefix('lake.')}.{name}"
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    joined = spark.sql(f"CALL lake.system.rewrite_data_files(table => '{table}')").first()
+    joined = join_small_files(spark, table)
     spark.sql(f"CALL lake.system.expire_snapshots(table => '{table}', "
               f"older_than => TIMESTAMP'{oldest_version_to_keep(spark, namespace, name, now)}')"
               ).collect()
     lost = spark.sql(f"CALL lake.system.remove_orphan_files(table => '{table}', "
                      f"older_than => TIMESTAMP'{now - LOST_FILE_AGE}')").count()
-    return (f"joined {joined.rewritten_data_files_count} files into "
-            f"{joined.added_data_files_count}, deleted {lost} lost files")
+    return f"{joined}, deleted {lost} lost files"
+
+
+def remove_unseen_versions(spark, namespace, name):
+    """Remove the hidden branch of a dead run, and the versions that readers never saw."""
+    table = f"{namespace}.{name}"
+    spark.sql(f"ALTER TABLE {table} DROP BRANCH IF EXISTS {BRANCH}")
+    parents = {row.snapshot_id: row.parent_id for row in
+               spark.sql(f"SELECT snapshot_id, parent_id FROM {table}.snapshots").collect()}
+    wanted = [row.snapshot_id for row in spark.sql(
+        f"SELECT snapshot_id FROM {table}.history "
+        f"UNION SELECT snapshot_id FROM {table}.refs").collect()]
+    seen = set()
+    for version in wanted:  # a seen version, and every version it was built on
+        while version in parents and version not in seen:
+            seen.add(version)
+            version = parents[version]
+    unseen = [str(version) for version in parents.keys() - seen]
+    if unseen:  # the early date keeps all other versions
+        spark.sql(f"CALL lake.system.expire_snapshots(table => '{table.removeprefix('lake.')}', "
+                  f"older_than => TIMESTAMP'1970-01-01', "
+                  f"snapshot_ids => array({', '.join(unseen)}))").collect()
+    return len(unseen)
+
+
+def delete_lost_files(spark, table):
+    """Delete every file that belongs to no version, whatever its age.
+
+    Iceberg refuses this within a day, because another program could still be writing. Here the
+    lock proves that no run is active, and nothing else writes to these tables. A second
+    pipeline that writes to them would need the same lock.
+    """
+    iceberg = spark._jvm.org.apache.iceberg.spark  # the SQL command has no switch for this
+    stored = iceberg.Spark3Util.loadIcebergTable(spark._jsparkSession, table)
+    now = int(datetime.now(timezone.utc).timestamp() * 1000)
+    result = (iceberg.actions.SparkActions.get(spark._jsparkSession)
+              .deleteOrphanFiles(stored).olderThan(now).execute())
+    return sum(1 for _ in result.orphanFileLocations())
+
+
+def clean_up_after_failure(spark, namespace, name):
+    versions = remove_unseen_versions(spark, namespace, name)
+    files = delete_lost_files(spark, f"{namespace}.{name}")
+    return f"removed {versions} versions nobody saw, deleted {files} lost files"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dataset", choices=NAMESPACES, required=True)
-    dataset = parser.parse_args().dataset
+    parser.add_argument("--after-failure", action="store_true")
+    arguments = parser.parse_args()
+    dataset = arguments.dataset
+    what, job = (("clean up after a failed run", clean_up_after_failure)
+                 if arguments.after_failure else ("maintenance", tidy))
     namespace = NAMESPACES[dataset]
     try:
         with only_one_run():
@@ -81,12 +144,12 @@ def main():
             if not spark.catalog.tableExists(f"{namespace}.run_log"):
                 raise PipelineError("There are no tables yet. Run `rebuild` first.")
             log = RunLog(spark, namespace)
-            log.add("run", STARTED, message="maintenance")
+            log.add("run", STARTED, message=what)
             log.end_stage()
             try:
                 for name in TABLES:
                     before = measure(spark, namespace, name)
-                    done = tidy(spark, namespace, name)
+                    done = job(spark, namespace, name)
                     after = measure(spark, namespace, name)
                     log.add("maintain", name, message=f"before: {before}; after: {after}; {done}")
                 log.add("run", COMPLETE)

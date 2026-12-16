@@ -1,18 +1,18 @@
 Command      spark-submit pipeline/maintain.py --dataset history
-Started      2026-12-16 09:17:52 GMT
+Started      2026-12-16 21:47:10 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
-09:18:02  ok    run        started  (maintenance)
-09:19:09  ok    maintain   events  (before: 730 files, 13 versions, 6,162.7 MiB on disk; after: 730 files, 2 versions, 1,470.3 MiB on disk; joined 0 files into 0, deleted 0 lost files)
-09:19:24  ok    maintain   order_lines  (before: 24 files, 24 versions, 368.3 MiB on disk; after: 24 files, 4 versions, 86.6 MiB on disk; joined 0 files into 0, deleted 0 lost files)
-09:19:38  ok    maintain   products  (before: 1 files, 12 versions, 0.5 MiB on disk; after: 1 files, 2 versions, 0.2 MiB on disk; joined 0 files into 0, deleted 0 lost files)
-09:19:49  ok    maintain   promotions  (before: 1 files, 12 versions, 0.4 MiB on disk; after: 1 files, 2 versions, 0.1 MiB on disk; joined 0 files into 0, deleted 0 lost files)
-09:19:56  ok    maintain   corrections  (before: 1 files, 12 versions, 0.5 MiB on disk; after: 1 files, 2 versions, 0.2 MiB on disk; joined 0 files into 0, deleted 0 lost files)
-09:20:06  ok    maintain   promo_performance  (before: 1 files, 12 versions, 2.5 MiB on disk; after: 1 files, 2 versions, 0.2 MiB on disk; joined 0 files into 0, deleted 0 lost files)
-09:20:14  ok    maintain   quarantine  (before: 5 files, 25 versions, 88.4 MiB on disk; after: 5 files, 3 versions, 23.1 MiB on disk; joined 0 files into 0, deleted 0 lost files)
-09:20:24  ok    maintain   run_log  (before: 113 files, 113 versions, 8.6 MiB on disk; after: 1 files, 1 versions, 7.0 MiB on disk; joined 113 files into 1, deleted 0 lost files)
-09:20:24  ok    run        complete
+21:47:19  ok    run        started  (maintenance)
+21:47:53  ok    maintain   events  (before: 3,649 files, 22 versions, 13,003.4 MiB on disk; after: 3,649 files, 2 versions, 1,563.8 MiB on disk; joined 0 files into 0, deleted 0 lost files)
+21:48:00  ok    maintain   order_lines  (before: 24 files, 36 versions, 718.1 MiB on disk; after: 24 files, 4 versions, 103.1 MiB on disk; joined 0 files into 0, deleted 0 lost files)
+21:48:06  ok    maintain   products  (before: 1 files, 22 versions, 2.4 MiB on disk; after: 1 files, 2 versions, 1.7 MiB on disk; joined 0 files into 0, deleted 0 lost files)
+21:48:11  ok    maintain   promotions  (before: 1 files, 22 versions, 2.1 MiB on disk; after: 1 files, 2 versions, 1.7 MiB on disk; joined 0 files into 0, deleted 0 lost files)
+21:48:16  ok    maintain   corrections  (before: 1 files, 22 versions, 2.2 MiB on disk; after: 1 files, 2 versions, 1.7 MiB on disk; joined 0 files into 0, deleted 0 lost files)
+21:48:23  ok    maintain   promo_performance  (before: 1 files, 22 versions, 2.4 MiB on disk; after: 1 files, 2 versions, 1.8 MiB on disk; joined 0 files into 0, deleted 0 lost files)
+21:48:28  ok    maintain   quarantine  (before: 5 files, 43 versions, 191.6 MiB on disk; after: 5 files, 3 versions, 36.7 MiB on disk; joined 0 files into 0, deleted 0 lost files)
+21:48:35  ok    maintain   run_log  (before: 203 files, 203 versions, 113.8 MiB on disk; after: 1 files, 1 versions, 110.5 MiB on disk; joined 203 files into 1, deleted 0 lost files)
+21:48:35  ok    run        complete
 --- measurement
 Result       finished
-Time         152.3 s
-Peak memory  2,720 MiB
+Time         85.5 s
+Peak memory  2,648 MiB
