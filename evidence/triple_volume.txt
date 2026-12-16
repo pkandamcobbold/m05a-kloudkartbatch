@@ -1,0 +1,9 @@
+Command      python experiments/triple_volume.py
+Started      2026-12-16 20:36:43 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+9,257 files, 339,701,034 rows of events and order lines, 5.4 GiB
+--- measurement
+Result       finished
+Time         133.2 s
+Peak memory  1,000 MiB

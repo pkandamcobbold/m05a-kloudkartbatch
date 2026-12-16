@@ -1,0 +1,22 @@
+Command      spark-submit checks/verify_tables.py --dataset triple
+Started      2026-12-16 21:16:04 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+ok    the last run is complete                                   run 20261216T203905Z-67c4
+ok    clickstream: raw = events + quarantine                     323,770,164 = 322,479,930 + 1,290,234
+ok    orders: raw = order_lines + quarantine                     15,930,870 = 15,268,437 + 662,433
+ok    corrections: listed = corrections + quarantine             5,673 = 5,652 + 21
+ok    order_lines: every corrected line gives Finance's reason   5,652 lines
+ok    events: no key is empty or repeated                        322,479,930 rows
+ok    order_lines: no key is empty or repeated                   15,268,437 rows
+ok    products: no key is empty or repeated                      1,200 rows
+ok    promotions: no key is empty or repeated                    74 rows
+ok    corrections: no key is empty or repeated                   5,652 rows
+ok    promo_performance: no key is empty or repeated             148 rows
+ok    promo_performance: both ways give the same rows and columns 148 rows, 15 measures
+ok    promo_performance: both ways give the same values          2,220 values, 0 differ
+All checks passed.
+--- measurement
+Result       finished
+Time         429.5 s
+Peak memory  4,870 MiB

@@ -39,6 +39,9 @@ Commands:
   tuning-trial      change one setting at a time in the slowest step, and measure
   uneven-work       show what one customer number shared by all guests does to a question
   repeat-runs       time the rebuild and two months: one cold run and five warm ones
+  triple            make a dataset with three times the rows of the history
+  duckdb-rebuild DATASET [--laptop]
+                    build the same tables on a single-machine engine, and compare
   fix-impact        undo one fix at a time, and measure what it does to the promotions
   comparison-trial  find out which ordinary days a promotion should be compared with
   correction-trial  try how corrections are applied, published and kept, on three rows
@@ -252,6 +255,32 @@ def repeat_runs():
                         "spark", "python", "experiments/repeat_runs.py")
 
 
+def triple():
+    compose_to_evidence("triple_volume.txt",
+                        "exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+                        "python", "experiments/measure_command.py", "--must-finish",
+                        "python", "experiments/triple_volume.py")
+
+
+def duckdb_rebuild(dataset, laptop):
+    """Build the same tables with DuckDB, on the same 4 CPUs or with a laptop's limits."""
+    limits = "--threads 2 --memory 1500MB" if laptop else "--threads 4 --memory 5GB"
+    out = f"/home/jovyan/lake/duckdb/{dataset}"
+    name = f"duckdb_rebuild_{dataset}" + ("_laptop" if laptop else "")
+    # DuckDB goes into a folder of its own, so the image's packages stay as they are.
+    command = (
+        "pip install --quiet --no-cache-dir --target /tmp/duckdb -r requirements.txt && "
+        # start.sh tells Python where pyspark is, because the rules in src/pipeline import it.
+        "PYTHONPATH=/tmp/duckdb:/home/jovyan/work start.sh "
+        "python experiments/measure_command.py "
+        f"python experiments/duckdb_rebuild.py --data /home/jovyan/data/{dataset} "
+        f"--out {out} {limits}")
+    compose_to_evidence(f"{name}.txt", "exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+                        "sh", "-c", command)
+    spark_submit(f"{name}_compared", "experiments/compare_rebuilds.py",
+                 "--dataset", dataset, "--other", out)
+
+
 def profile():
     # Check 5 reads this report, about halfway through a long run, so look for it first.
     if not (CODE_FOLDER / "spark_report_history.csv").exists():
@@ -343,6 +372,12 @@ def main():
     rollback_parser = commands.add_parser("rollback", help="return all tables to an older run")
     rollback_parser.add_argument("run_id")
     rollback_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
+    commands.add_parser("triple", help="make a dataset with three times the rows")
+    rebuild_duckdb_parser = commands.add_parser(
+        "duckdb-rebuild", help="build the same tables on a single-machine engine")
+    rebuild_duckdb_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
+    rebuild_duckdb_parser.add_argument("--laptop", action="store_true",
+                                       help="2 threads and 1.5 GB instead of 4 and 5 GB")
     baseline_parser = commands.add_parser("baseline", help="measure the analyst's script")
     baseline_parser.add_argument("dataset", choices=DATASET_SCALES)
     commands.add_parser("baseline-scales", help="find the largest volume the script survives")
@@ -382,6 +417,10 @@ def main():
             spark_report(arguments.dataset)
         elif arguments.command == "duckdb-report":
             duckdb_report(arguments.dataset)
+        elif arguments.command == "triple":
+            triple()
+        elif arguments.command == "duckdb-rebuild":
+            duckdb_rebuild(arguments.dataset, arguments.laptop)
         elif arguments.command == "profile":
             profile()
         elif arguments.command == "layout-trial":

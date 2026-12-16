@@ -1,0 +1,15 @@
+Command      python experiments/duckdb_rebuild.py --data /home/jovyan/data/triple --out /home/jovyan/lake/duckdb/triple --threads 4 --memory 5GB
+Started      2026-12-16 21:23:23 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+DuckDB 2.0.1, 4 threads, 5GB memory
+products, promotions, corrections        0.1 s
+find repeated events                   168.7 s
+write events                           498.9 s
+write order lines                       18.5 s
+measure the promotions                  12.7 s
+all steps                              698.8 s
+--- measurement
+Result       finished
+Time         700.3 s
+Peak memory  5,325 MiB

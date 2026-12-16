@@ -1,0 +1,67 @@
+Command      spark-submit pipeline/main.py --dataset triple
+Started      2026-12-16 20:38:57 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+20:39:07  ok    run        started  (full rebuild)
+20:39:16  ok    extract    clickstream: every file has known columns  (9,229 files checked, 9,229 needed)
+20:39:16  ok    extract    orders: every file has known columns  (25 files checked, 25 needed)
+20:39:20  ok    extract    every promotion names a known category and product
+20:39:20  ok    extract    no product is listed twice
+20:39:21  ok    extract    no promotion is listed twice
+20:39:21  ok    extract    every product keeps its stored category
+21:07:48  ok    transform  clickstream: every row in the files is read  (in 323,770,164, out 323,770,164)
+21:07:48  ok    transform  clickstream: set rows of other months aside  (in 323,770,164, out 323,770,164)
+21:07:48  ok    transform  F-02 translate old action names  (in 323,770,164, out 323,770,164, changed 90,220,356)
+21:07:48  ok    transform  F-09 turn pesewas into cedis  (in 323,770,164, out 323,770,164, changed 204,132,168)
+21:07:48  ok    transform  F-10 empty guest number 0  (in 323,770,164, out 323,770,164, changed 68,177,247)
+21:07:48  ok    transform  orders: every row in the files is read  (in 15,930,870, out 15,930,870)
+21:07:48  ok    transform  orders: set rows of other months aside  (in 15,930,870, out 15,930,870)
+21:07:48  ok    transform  F-03 move late app orders back one hour  (in 15,930,870, out 15,930,870, changed 4,107,861)
+21:07:48  ok    transform  F-13 remove the gift code  (in 15,930,870, out 15,930,870, changed 34,911)
+21:07:48  ok    transform  F-14 turn customer text into a number  (in 15,930,870, out 15,930,870, changed 11,146,554)
+21:07:49  ok    load       clickstream: rows read = rows kept + rows left out  (in 323,770,164, out 322,479,930, left out 1,290,234)
+21:07:49  ok    load       orders: rows read = rows kept + rows left out  (in 15,930,870, out 15,268,437, left out 662,433)
+21:08:33  ok    load       every action has a known name
+21:08:33  ok    load       every event except a search has a product and a price
+21:08:33  ok    load       every product of an event is in the catalogue
+21:08:33  ok    load       every event price is between 0 and the list price
+21:08:33  ok    load       every paid price is near the catalogue price
+21:08:33  ok    load       every purchase names its order
+21:08:33  ok    load       every event is inside the two years
+21:13:35  ok    load       no event is repeated
+21:13:52  ok    correct    corrections: rows read = rows kept + rows left out  (in 5,673, out 5,652, changed 5,652, left out 21)
+21:13:52  ok    correct    every correction, new or stored, still has its order line  (in 5,652, out 5,652)
+21:13:52  ok    correct    no line has two different corrections on one day
+21:13:55  ok    correct    every correction is applied, with its reason
+21:13:55  ok    correct    no other line has a reason
+21:14:07  ok    correct    every quantity is at least 1
+21:14:07  ok    correct    only gifts are free, and no price is negative
+21:14:07  ok    correct    every paid price is near the catalogue price
+21:14:07  ok    correct    every discount is between 0 and the full price
+21:14:07  ok    correct    every discount is the promised one, or Finance's
+21:14:07  ok    correct    every net amount is the full price minus the discount
+21:14:07  ok    correct    every status is known
+21:14:07  ok    correct    every channel is known
+21:14:07  ok    correct    every promotion code is in the calendar
+21:14:07  ok    correct    every order is inside the two years
+21:14:24  ok    correct    no order line is repeated
+21:14:36  ok    correct    one order has one time, buyer, channel and city
+21:15:19  ok    correct    every order has as many lines as purchase events
+21:15:19  ok    correct    every order is recorded within a minute of its purchase
+21:15:19  ok    measure    every promotion has comparable days
+21:15:59  ok    measure    every promotion has two results  (in 148, out 148)
+21:15:59  ok    publish    start to show the new tables
+21:16:00  ok    publish    show the new version of products
+21:16:00  ok    publish    show the new version of promotions
+21:16:00  ok    publish    show the new version of corrections
+21:16:00  ok    publish    show the new version of promo_performance
+21:16:00  ok    publish    show the new version of events
+21:16:00  ok    publish    show the new version of order_lines
+21:16:00  ok    publish    show the new version of quarantine
+21:16:01  ok    reconcile  clickstream: rows read = rows kept + rows left out  (in 323,770,164, out 322,479,930, left out 1,290,234)
+21:16:01  ok    reconcile  orders: rows read = rows kept + rows left out  (in 15,930,870, out 15,268,437, left out 662,433)
+21:16:01  ok    run        complete
+--- measurement
+Result       finished
+Time         2,225.7 s
+Peak memory  5,286 MiB

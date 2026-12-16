@@ -1,0 +1,9 @@
+Command      spark-submit experiments/compare_rebuilds.py --dataset triple --other /home/jovyan/lake/duckdb/triple
+Started      2026-12-16 21:39:23 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+The DuckDB rebuild did not finish, so there is nothing to compare.
+--- measurement
+Result       finished
+Time         10.7 s
+Peak memory  340 MiB
