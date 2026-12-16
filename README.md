@@ -3,13 +3,19 @@
 Kloud Kart is an online retailer in Ghana. Its Head of Growth needs to know what two years of
 promotions (1 October 2024 to 30 September 2026) did to sales before setting the next budget.
 The analyst's script runs out of memory on the full history. This project measures whether the
-job needs distributed processing, and will build a history that can be corrected and queried.
+job needs distributed processing, and builds a history that can be corrected and queried.
 
-**Status:** the environment and the raw data are ready, and the analyst's report has been
-measured in its original form, in Spark and in DuckDB. The raw data has been profiled, and the
-problems found are listed in [docs/data_findings.md](docs/data_findings.md). The clean tables
-are designed in [docs/how_it_works.md](docs/how_it_works.md). The pipeline is
-not built yet. This README describes only what exists today.
+Start with the document that answers your question:
+
+| You want to know | Read |
+|---|---|
+| what the client was told | [docs/client_memo.md](docs/client_memo.md) |
+| how the pipeline works | [docs/how_it_works.md](docs/how_it_works.md) |
+| what was wrong with the raw data | [docs/data_findings.md](docs/data_findings.md) |
+| how fast it is, and what was tried | [docs/runtime_report.md](docs/runtime_report.md) |
+| why it was built this way | the six records in [decisions/](decisions) |
+| what to do when a run fails | [runbooks/recovery.md](runbooks/recovery.md) |
+| what was added beyond the brief | [docs/improvement.md](docs/improvement.md) |
 
 ## What you need
 
@@ -18,7 +24,7 @@ not built yet. This README describes only what exists today.
 | Windows 11 Pro, macOS or Linux | Windows 11 Pro only |
 | Docker with at least 4 CPUs and 8 GB of memory | Docker Engine 29.10.1, Compose v5.8.1 |
 | Python 3.10 or later on your computer, to run `run.py` | Python 3.15.2 |
-| About 15 GB of free disk | the image takes 7 GB, the raw data 2.2 GB |
+| About 30 GB of free disk, or 45 GB with the test at three times the volume | the image takes 7 GB, the raw data 2.2 GB, and the tables 2 GB after `maintain`. Before it, old versions took 13 GB |
 
 `run.py` uses only the Python standard library, so you install nothing with `pip` yourself.
 Everything else runs inside one container image, pinned by tag in
@@ -98,6 +104,45 @@ File counts include two CSV files per dataset. The times are from one run each o
   started again.
 - **Read-only.** The files are write-protected once complete, because the raw exports are evidence.
 
+## Build the clean tables
+
+Try the practice data first. The second command works on the full history.
+
+```bash
+python run.py rebuild dev
+python run.py rebuild history
+```
+
+You should see one line per check, each marked `ok`, then `complete`. The practice run takes 3
+to 6 minutes and the full history about 14 minutes on the test laptop. If a check fails, the run stops, and
+readers keep the tables they had.
+
+| Command | What it does | What you should see |
+|---|---|---|
+| `python run.py month 2026-03` | processes one month again, and leaves the others alone | `complete`, after about 2 minutes |
+| `python run.py check history` | checks the finished tables a second way | `All checks passed.` |
+| `python run.py maintain history` | joins small files and removes old versions | files and versions, before and after |
+| `python run.py test` | tests the cleaning rules on small made-up rows | `OK` |
+| `python run.py rehearse` | tries 18 failures and recoveries on the practice tables | `All rehearsals ended as expected.` |
+| `python run.py versions history` | shows from each table's own history what readers saw | the newest 4 versions of each table |
+| `python run.py clean-up history` | removes at once what a killed run left behind | how many versions and files were removed |
+| `python run.py upgrade history` | changes tables of an older version of this code, without a rebuild | `complete`, also when nothing has to change |
+| `python run.py runs history` | lists the latest runs | one line per run |
+| `python run.py rollback RUN_ID history` | returns all tables to an older run | the tables and their versions |
+
+Run only one of these at a time. A second run that starts during the first stops by itself.
+
+Three reports read the finished tables:
+
+```bash
+python run.py promotion-results     # every promotion next to the same hours on ordinary days
+python run.py break-even            # below which cost of goods each promotion paid
+python run.py corrections-effect    # figures before and after Finance's corrections
+```
+
+To query the tables yourself, open JupyterLab and use `spark.table("lake.kk.events")`. The tables and
+their columns are in [docs/how_it_works.md](docs/how_it_works.md).
+
 ## Measure the analyst's script
 
 ```bash
@@ -165,6 +210,25 @@ about 13 minutes on the test laptop. You should see `All layouts gave the same a
 results are saved in `evidence/layout_trial.txt`, and
 [ADR-002](decisions/ADR-002-table-layout.md) explains the choice.
 
+## Measure settings, fixes and volume
+
+These experiments need the finished tables of `rebuild history`.
+
+| Command | What it measures | Time |
+|---|---|---|
+| `python run.py tuning-trial` | the most expensive step, with one setting changed at a time | 94 minutes |
+| `python run.py fix-impact` | what each data problem does to the promotion results | 5 minutes |
+| `python run.py recent-days-trial` | how to store the last 90 days for questions by day and category | 10 minutes |
+| `python run.py uneven-work` | whether one customer number with far more rows than the others slows the work down | 15 minutes |
+| `python run.py repeat-runs` | the rebuild and two months, one cold and five warm runs each. Leave the laptop alone meanwhile | 109 minutes |
+| `python run.py triple` | nothing yet: it creates `data/triple`, with three times the rows | 2 minutes |
+| `python run.py rebuild triple` | the whole pipeline at three times the volume | 37 minutes |
+| `python run.py duckdb-rebuild history` | the same clean tables, built by DuckDB and compared | 6 minutes |
+
+Add `--laptop` to the last command to give DuckDB 2 CPUs and 1.5 GB instead of 4 and 5 GB. The results are in
+[docs/runtime_report.md](docs/runtime_report.md) and
+[ADR-001](decisions/ADR-001-distributed-processing.md).
+
 ## Test the comparison with ordinary days
 
 ```bash
@@ -215,39 +279,85 @@ m05a-kloudkartbatch/
     spark-defaults.conf         Spark and Iceberg settings
     generate_history.py         creates the raw data
     analyst_promo_report.py     the analyst's original script
-  src/                          code that runs inside the container
-    requirements.txt            packages added to the image, with exact versions
-    checks/check_environment.py checks the limits, the versions and Iceberg
-    checks/compare_reports.py   checks that two promotion reports agree
-    experiments/measure_command.py
-                                measures the time and peak memory of any command
-    experiments/spark_promo_report.py
-                                the analyst's report, same logic, run by Spark
-    experiments/duckdb_promo_report.py
-                                the analyst's report, same logic, run by DuckDB
-    experiments/stage_metrics.py
-                                prints the Spark UI's figures for each stage
-    experiments/layout_trial.py compares monthly and daily files for the events table
-    experiments/comparison_trial.py
-                                tests which ordinary days a promotion is compared with
-    experiments/correction_trial.py
-                                tries how corrections are applied, on three rows
-    profiling/profile_sources.ipynb
-                                looks at every raw source, one check per section
-  docs/data_findings.md         every problem in the raw data, ranked by risk to the decision
-  docs/how_it_works.md          the design: the workflow, the clean tables and their checks
-  docs/workflow.drawio          the workflow diagram, to edit at app.diagrams.net
-  docs/workflow.svg             the same diagram as a picture
-  docs/fix_records/             one record per problem: before, change, result, proof
-    01_laptop_runs_out_of_memory.md
+  docs/                         documents
+    client_memo.md              what the client was told, on one page
+    data_findings.md            every problem in the raw data, ranked by risk to the decision
+    how_it_works.md             the design: the workflow, the clean tables and their checks
+    improvement.md              the break-even report, added beyond the brief
+    runtime_report.md           the two time limits: method, results, and what was tried
+    workflow.drawio             the workflow diagram, to edit at app.diagrams.net
+    workflow.svg                the same diagram as a picture
+    fix_records/                one record per problem: before, change, result, proof
+      01_laptop_runs_out_of_memory.md
                                 why the analyst's report is killed, and what finishes
+      02_untrusted_history.md   from raw exports to one clean history
+      03_promotion_lift_not_visible.md
+                                promotions compared with ordinary days
+      04_finance_corrections.md the corrections, with figures before and after
+      05_rebuild_and_month_targets.md
+                                how the rebuild and one month became faster
+      06_requirements_change.md the last 90 days by category, and a reason per correction
   decisions/                    one record per design decision
+    ADR-001-distributed-processing.md
+                                whether several computers are needed
     ADR-002-table-layout.md     how the tables are split into files
     ADR-003-duplicates-and-corrections.md
                                 which copy is kept, and how corrections are applied
+    ADR-004-uneven-work.md      why guests get no special treatment
     ADR-005-comparable-ordinary-days.md
                                 which days a promotion is compared with
-  evidence/                     saved measurements
+    ADR-006-recent-days-and-reasons.md
+                                the two changes to tables already in use
+  runbooks/                     instructions for a failed run
+    recovery.md                 what to do when a run fails
+  postmortems/                  one report per incident
+    README.md                   what a report must contain
+  src/                          code that runs inside the container
+    requirements.txt            packages added to the image, with exact versions
+    pipeline/                   the pipeline itself
+      __init__.py               marks the folder as a Python package
+      main.py                   runs the seven stages in order
+      config.py                 names, dates and paths that several files share
+      contracts.py              the columns of every source and every table
+      extract.py                stage 1: checks and reads the raw files
+      transform.py              stage 2: one fix per finding
+      load.py                   stages 3 and 6: hidden branches and publishing
+      corrections.py            stage 4: applies Finance's corrections
+      promotions.py             stage 5: promotions against ordinary days
+      checks.py                 the checks on finished rows
+      run_log.py                writes the log, and allows one run at a time
+      upgrade.py                changes existing tables without a rebuild
+      maintain.py               regular maintenance, and the clean-up after a killed run
+      recover.py                lists runs and versions, and rolls back
+    reporting/                  reports that read the finished tables
+      promotion_results.py      every promotion next to ordinary days
+      break_even.py             below which cost of goods a promotion paid
+      corrections_effect.py     figures before and after Finance's list
+    checks/                     tests and second opinions
+      check_environment.py      checks the limits, the versions and Iceberg
+      compare_reports.py        checks that two promotion reports agree
+      test_transform.py         tests the rules on small made-up rows
+      verify_tables.py          checks the finished tables a second way
+      rehearse_failures.py      kills runs and damages exports on purpose
+    experiments/                measurements, not part of the pipeline
+      measure_command.py        measures the time and peak memory of any command
+      spark_promo_report.py     the analyst's report, same logic, run by Spark
+      duckdb_promo_report.py    the analyst's report, same logic, run by DuckDB
+      stage_metrics.py          prints the Spark UI's figures for each stage
+      layout_trial.py           compares monthly and daily files for events
+      recent_days_trial.py      compares layouts for the last 90 days
+      comparison_trial.py       tests which ordinary days to compare with
+      correction_trial.py       tries how corrections are applied, on three rows
+      fix_impact.py             switches off one fix at a time
+      tuning_trial.py           changes one Spark setting at a time
+      uneven_work.py            measures a question with and without guests
+      repeat_runs.py            times the rebuild and two months several times
+      triple_volume.py          makes three times the raw data
+      duckdb_rebuild.py         builds the clean tables with DuckDB
+      compare_rebuilds.py       checks DuckDB's tables against the pipeline's
+    profiling/                  a first look at the raw data
+      profile_sources.ipynb     looks at every raw source, one check per section
+  evidence/                     saved measurements, all explained in its README.md
     README.md                   index, with the results in tables
     pandas_scale_1pct.txt       the analyst's script at 1% of the real volume
     pandas_dev.txt              at 2%
@@ -256,6 +366,7 @@ m05a-kloudkartbatch/
     pandas_history.txt          at 100%
     spark_dev.txt               the same report in Spark at 2%
     spark_history.txt           at 100%
+    spark_history_stages.png    Spark UI: the stages of the report at 100%
     spark_vs_pandas_dev.txt     Spark's numbers against the analyst's at 2%
     duckdb_dev.txt              the same report in DuckDB at 2%
     duckdb_history.txt          at 100%
@@ -263,8 +374,58 @@ m05a-kloudkartbatch/
     duckdb_vs_spark_dev.txt     DuckDB's numbers against Spark's at 2%
     duckdb_vs_spark_history.txt DuckDB's numbers against Spark's at 100%
     layout_trial.txt            three file layouts compared on three months
+    recent_days_trial.txt       layouts compared on the last 90 days
     comparison_trial.txt        four ways to choose ordinary days, tested
     correction_trial.txt        corrections applied, published and kept, step by step
+    rebuild_history.txt         a full rebuild
+    month_2024-10_history.txt   one month: October 2024
+    month_2025-07_history.txt   July 2025
+    month_2025-11_history.txt   November 2025
+    month_2025-12_history.txt   December 2025, the month with the most events
+    month_2026-03_history.txt   March 2026, the month that Finance corrected
+    month_2026-09_history.txt   September 2026
+    check_history.txt           the finished tables, checked a second way
+    test.txt                    the tests of the rules
+    rehearse.txt                the rehearsed failures
+    maintain_history.txt        maintenance: files and versions before and after
+    runs_history.txt            the latest runs
+    versions_history.txt        the newest versions of every table
+    upgrade_history_first_run.txt
+                                the change of the existing tables
+    upgrade_history.txt         the same command again: nothing changes
+    corrections_effect.txt      figures before and after Finance's corrections
+    fix_impact.txt              what each data problem does to the results
+    promotion_results.txt       every promotion next to ordinary days
+    break_even.txt              below which cost each promotion paid
+    tuning_trial_round_1.txt    Spark settings and layouts, first round
+    tuning_trial.txt            second round
+    speed_changes.txt           every timing behind the speed changes
+    rebuild_limit.txt           what the rebuild waits for
+    rebuild_longest_stage.png
+                                Spark UI: the longest stage of the last timed rebuild
+    repeat_runs.txt             the final timings
+    uneven_work.txt             a question with and without guests
+    uneven_work_with_guests.png Spark UI, with guests
+    uneven_work_without_guests.png
+                                Spark UI, without guests
+    triple_volume.txt           making three times the data
+    rebuild_triple.txt          the pipeline at three times the volume
+    check_triple.txt            those tables, checked a second way
+    duckdb_rebuild_dev.txt      DuckDB builds the tables: practice data
+    duckdb_rebuild_history.txt  the full history
+    duckdb_rebuild_history_compared.txt
+                                its rows against the pipeline
+    duckdb_rebuild_history_laptop.txt
+                                with a laptop's limits
+    duckdb_rebuild_history_laptop_compared.txt
+                                its rows against the pipeline
+    duckdb_rebuild_triple.txt   three times the volume
+    duckdb_rebuild_triple_compared.txt
+                                its rows against the pipeline
+    duckdb_rebuild_triple_laptop.txt
+                                with a laptop's limits: out of memory
+    duckdb_rebuild_triple_laptop_compared.txt
+                                so there is nothing to compare
 ```
 
 `run.py` also writes `logs/run.log` on your computer: one line per command with its start time

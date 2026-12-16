@@ -87,7 +87,7 @@ For example, one order line that was exported twice:
 - **No key is empty or repeated** in any of the six tables checked.
 - **The promotion results agree with a second calculation**, written separately with hourly totals in pandas:
   2,220 values, 0 differ.
-- **The rules are tested** on small made-up rows (23 tests), and 13 failures and recoveries are rehearsed, such as a
+- **The rules are tested** on small made-up rows (30 tests), and 18 failures and recoveries are rehearsed, such as a
   killed run, a renamed column and two runs started together.
 - **What it does not prove:** the meaning of some repairs is read from the data, not confirmed by Kloud Kart.
   The findings name who can confirm each one.
@@ -97,8 +97,8 @@ For example, one order line that was exported twice:
 ```bash
 python run.py rebuild history    # you should see "complete", and every line marked "ok"
 python run.py check history      # you should see "All checks passed."
-python run.py test               # you should see "Ran 23 tests" and "OK"
-python run.py rehearse           # you should see 13 lines marked ok (about 12 minutes)
+python run.py test               # you should see "Ran 30 tests" and "OK"
+python run.py rehearse           # you should see 18 lines marked ok (13 to 18 minutes)
 ```
 
 ## Evidence

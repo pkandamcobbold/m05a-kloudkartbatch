@@ -1,7 +1,7 @@
 # Fix record 01: the promotion report runs out of memory
 
-**Status:** open. The failure is measured, its cause is read from the code, and two engines finish
-the same report. The trusted replacement is the pipeline, which is not built yet.
+**Status:** done. The failure is measured, two engines finish the same report, and the pipeline now gives the
+trusted figures.
 
 ## The problem
 
@@ -69,7 +69,8 @@ as they arrive, so only running totals stay in memory.
 | [src/experiments/duckdb_promo_report.py](../../src/experiments/duckdb_promo_report.py) | `REPORT_SQL` |
 | [src/experiments/spark_promo_report.py](../../src/experiments/spark_promo_report.py) | `build_report` |
 
-Both are measurements, not the final solution.
+Both are measurements, not the final solution. The trusted figures come from the pipeline, in the table
+`promo_performance` ([fix record 03](03_promotion_lift_not_visible.md)).
 
 ## After
 
@@ -93,8 +94,8 @@ On the full history:
 - Spark's peak is its largest process. It also runs a small Python process that is not included.
 - DuckDB ran after Spark, so some files may already have been in the computer's memory.
 - Each figure comes from one run on one laptop on 15 December 2026. Small differences are noise.
-- Not measured yet: building the cleaned tables, applying corrections, and triple the volume. This
-  record does not decide between DuckDB and Spark.
+- This record covers one report only. It does not decide between DuckDB and Spark for building the clean
+  tables. [ADR-001](../../decisions/ADR-001-distributed-processing.md) does.
 
 ## How to reproduce
 
