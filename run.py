@@ -34,6 +34,7 @@ Commands:
   layout-trial      compare monthly and daily files on three real months
   tuning-trial      change one setting at a time in the slowest step, and measure
   uneven-work       show what one customer number shared by all guests does to a question
+  repeat-runs       time the rebuild and two months: one cold run and five warm ones
   fix-impact        undo one fix at a time, and measure what it does to the promotions
   comparison-trial  find out which ordinary days a promotion should be compared with
   correction-trial  try how corrections are applied, published and kept, on three rows
@@ -66,7 +67,10 @@ DATASET_SCALES = {
 PIPELINE_DATASETS = ["dev", "history", "triple"]  # the ones with clean tables
 PIPELINE_COMMANDS = ("rebuild", "month", "maintain", "check", "test", "rehearse", "fix-impact",
                      "tuning-trial", "runs", "rollback", "promotion-results", "break-even",
-                     "corrections-effect", "uneven-work")
+                     "corrections-effect", "uneven-work", "repeat-runs")
+# How Java frees memory. This way stops the work for a moment but costs less in total, which suits
+# jobs that run for minutes. Measured in docs/runtime_report.md.
+JAVA_SETTINGS = "JDK_JAVA_OPTIONS=-XX:+UseParallelGC"
 # Smallest first. The script survives 2.5% and is killed at 3%, so 3% is the top.
 BASELINE_SCALES = ["scale_1pct", "dev", "scale_2_5pct", "scale_3pct"]
 
@@ -134,6 +138,7 @@ def spark_submit(evidence_name, script, *arguments):
     """
     command = ["exec", "-T", "--workdir", "/home/jovyan/work",
                "--env", "PYTHONPATH=/home/jovyan/work", "--env", "PYTHONDONTWRITEBYTECODE=1",
+               "--env", JAVA_SETTINGS,
                "spark", "python", "experiments/measure_command.py", "--must-finish",
                "spark-submit", script, *arguments]
     if "dev" in arguments:
@@ -175,6 +180,8 @@ def pipeline_command(arguments):
         spark_submit("tuning_trial", "experiments/tuning_trial.py")
     elif name == "uneven-work":
         spark_submit("uneven_work", "experiments/uneven_work.py")
+    elif name == "repeat-runs":
+        repeat_runs()
 
 
 def baseline(dataset):
@@ -219,6 +226,15 @@ def duckdb_report(dataset):
                         "run", "--rm", "-T", "--entrypoint", "sh", "pandas", "-c", command)
     compare_reports("duckdb", "pandas", dataset)
     compare_reports("duckdb", "spark", dataset)
+
+
+def repeat_runs():
+    # Not measured as a whole: the script measures each of its runs.
+    compose_to_evidence("repeat_runs.txt",
+                        "exec", "-T", "--workdir", "/home/jovyan/work",
+                        "--env", "PYTHONPATH=/home/jovyan/work",
+                        "--env", "PYTHONDONTWRITEBYTECODE=1", "--env", JAVA_SETTINGS,
+                        "spark", "python", "experiments/repeat_runs.py")
 
 
 def profile():
@@ -320,6 +336,7 @@ def main():
     commands.add_parser("corrections-effect", help="show figures before and after Finance's list")
     commands.add_parser("tuning-trial", help="change one setting at a time, and measure")
     commands.add_parser("uneven-work", help="measure a question per customer with guests")
+    commands.add_parser("repeat-runs", help="time the rebuild and two months several times")
     commands.add_parser("fix-impact", help="measure what each fix does to the results")
     commands.add_parser("comparison-trial", help="test how to choose comparable ordinary days")
     commands.add_parser("correction-trial", help="try how corrections are applied and kept")

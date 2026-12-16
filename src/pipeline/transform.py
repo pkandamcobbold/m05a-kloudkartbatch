@@ -120,17 +120,24 @@ def clean(rows, products, scope, fixes, source, time_column, key, best_copy_firs
 def find_rows_to_leave_out(rows, time_column, key, best_copy_first, copy_reason):
     """Return the worse copies of repeated rows, and the rows outside the two years.
 
-    Few rows are repeated. So the keys are read alone first, and only the rows with a
-    repeated key are compared with each other. Without a repeated key, the first join below
-    ends without reading the rows again.
+    Few rows are repeated, and they lie close together in time. So the keys are read alone
+    first, as numbers, because those are faster to compare. Then only the rows of that time
+    are read in full. Two different keys can give the same number. That does no harm, because
+    the copies are counted per real key.
     """
-    repeated = F.broadcast(rows.groupBy(*key).count().where("count > 1").select(*key))
+    rows = rows.withColumn("key_number", F.xxhash64(*key))
+    repeated = (rows.groupBy("key_number")
+                .agg(F.count("*").alias("copies"), F.min(time_column).alias("first"),
+                     F.max(time_column).alias("last"))
+                .where("copies > 1").localCheckpoint())
+    first, last = repeated.agg(F.min("first"), F.max("last")).first()
+    repeated = F.broadcast(repeated.select("key_number"))
     outside = f"{time_column} < DATE'{PERIOD_START}' OR {time_column} >= DATE'{PERIOD_END}'"
     copies = Window.partitionBy(*key).orderBy(*best_copy_first)
     return (
-        rows.join(repeated, key)
+        rows.where(F.col(time_column).between(first, last)).join(repeated, "key_number")
         .withColumn("copy", F.row_number().over(copies))
-        .unionByName(rows.where(outside).join(repeated, key, "left_anti")
+        .unionByName(rows.where(outside).join(repeated, "key_number", "left_anti")
                      .withColumn("copy", F.lit(1)))
         .withColumn("reason", F.expr(f"CASE WHEN copy > 1 THEN '{copy_reason}' "
                                      f"WHEN {outside} THEN '{OUTSIDE}' END"))

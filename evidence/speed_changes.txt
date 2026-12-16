@@ -1,0 +1,59 @@
+Speed changes, tried one after the other on the full history, 16 December 2026, 09:31 to 12:05 GMT
+Laptop: i7-10510U, 4 cores, 31.8 GB, on mains power. Container: 4 CPUs, 6,144 MiB. Nothing else was started, but the
+laptop was not checked before every run. The versions took turns, so a slower laptop slows all of them.
+
+Versions
+  A  the committed code (commit 65f1ff6)
+  B  A, and repeated rows are found by a number made from the key, and only the time that holds them is read in full;
+     the name of a raw file is cut with a cheaper function
+  C  B, and only the hours that a promotion needs are added up, not whole days
+  D  C, with 32 pieces of work after a shuffle instead of 200
+  E  D, with Java's parallel memory cleaner instead of its default (G1)
+  F  C, with Java's parallel memory cleaner. This is the version that was kept.
+
+Every time is in seconds and includes the start of Spark. 'peak' is memory in MiB. 'all ok': every check passed.
+
+1. Find the repeated events in all 107.9 million rows ('find': repeated keys, seconds), and prove that none is left
+   ('check': rows and different keys, seconds). 'text' compares the ids, 'number' a number made from them.
+0 number find (429495, 174.2) check ((107493310, 107493310), 116.0)
+0 text find (429495, 133.8) check ((107493310, 107493310), 102.3)
+0 number find (429495, 94.5) check ((107493310, 107493310), 95.1)
+   The second and third line: finding is faster by number, checking is not clearly faster. So the check was not changed.
+
+2. December 2025, the month with the most events. The letter is the version, the digit is the round.
+warmup rc 0 157.9 s | extract 26 transform 63 load 11 correct 23 measure 31 publish 2 all ok
+A1 rc 0 152.8 s | extract 22 transform 65 load 11 correct 23 measure 27 publish 2 all ok
+B1 rc 0 144.8 s | extract 21 transform 58 load 10 correct 23 measure 29 publish 1 all ok
+C1 rc 0 139.2 s | extract 23 transform 55 load 10 correct 22 measure 25 publish 2 all ok
+D1 rc 0 135.2 s | extract 21 transform 57 load 10 correct 21 measure 22 publish 2 all ok
+E1 rc 0 119.6 s | extract 22 transform 46 load 9 correct 20 measure 18 publish 2 all ok
+A2 rc 0 150.8 s | extract 23 transform 60 load 11 correct 23 measure 29 publish 2 all ok
+B2 rc 0 146.0 s | extract 24 transform 56 load 13 correct 22 measure 27 publish 2 all ok
+C2 rc 0 136.6 s | extract 21 transform 55 load 11 correct 20 measure 25 publish 2 all ok
+D2 rc 0 135.4 s | extract 21 transform 55 load 9 correct 23 measure 23 publish 2 all ok
+E2 rc 0 115.8 s | extract 20 transform 45 load 8 correct 19 measure 19 publish 2 all ok
+A3 rc 0 150.8 s | extract 21 transform 62 load 10 correct 24 measure 30 publish 1 all ok
+B3 rc 0 142.9 s | extract 24 transform 56 load 9 correct 22 measure 28 publish 2 all ok
+C3 rc 0 141.1 s | extract 22 transform 55 load 10 correct 26 measure 24 publish 2 all ok
+D3 rc 0 136.2 s | extract 21 transform 59 load 10 correct 21 measure 21 publish 2 all ok
+E3 rc 0 120.8 s | extract 21 transform 47 load 9 correct 20 measure 20 publish 2 all ok
+F1 rc 0 131.0 s | extract 25 transform 48 load 10 correct 22 measure 22 publish 2 all ok
+F2 rc 0 124.5 s | extract 22 transform 47 load 10 correct 21 measure 20 publish 2 all ok
+F3 rc 0 122.6 s | extract 21 transform 45 load 9 correct 20 measure 22 publish 3 all ok
+
+3. Full rebuild
+peak 5,100 F1 rc 0 822.6 s | extract 20 transform 612 load 125 correct 40 measure 20 publish 3 all ok
+peak 5,099 A1 rc 0 1115.2 s | extract 24 transform 885 load 129 correct 42 measure 30 publish 2 all ok
+peak 5,070 C1 rc 0 932.2 s | extract 25 transform 701 load 128 correct 47 measure 26 publish 2 all ok
+peak 5,079 F2 rc 0 840.2 s | extract 26 transform 634 load 118 correct 36 measure 21 publish 2 all ok
+peak 5,117 A2 rc 0 1065.6 s | extract 25 transform 831 load 131 correct 44 measure 29 publish 2 all ok
+peak 5,126 C2 rc 0 983.5 s | extract 27 transform 723 load 156 correct 47 measure 25 publish 3 all ok
+
+4. December 2025 again, 13:33 to 14:05 GMT, while a meeting and a browser used the laptop. A against F.
+   F is here the code in this repository, not a copy.
+A1 rc 0 398.9 s | extract 71 transform 163 load 24 correct 58 measure 75 publish 4 all ok
+F1 rc 0 315.1 s | extract 61 transform 122 load 24 correct 47 measure 53 publish 4 all ok
+A2 rc 0 364.0 s | extract 65 transform 151 load 26 correct 55 measure 60 publish 3 all ok
+F2 rc 0 296.9 s | extract 58 transform 108 load 26 correct 53 measure 44 publish 4 all ok
+A3 rc 0 377.9 s | extract 73 transform 159 load 28 correct 49 measure 61 publish 3 all ok
+F3 rc 0 336.4 s | extract 60 transform 147 load 21 correct 47 measure 54 publish 3 all ok

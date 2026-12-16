@@ -1,0 +1,18 @@
+What limits the full rebuild, from Spark's own event logs of three runs on 16 December 2026 (new code)
+'busy': how much of the time the 4 workers had a task. 'computing': processor time divided by task time.
+'memory cleaning': Java's garbage collection, as a share of task time.
+
+start (GMT)                        10:29     11:17     12:32, laptop in use
+whole run, seconds                 822.6     840.2     1,428.7
+processor time of all tasks, s     2,376     2,441     4,143
+longest stage: seconds             200       216       353
+  busy                             95%       95%       94%
+  computing                        87%       87%       87%
+  memory cleaning                  3%        2%        2%
+second longest stage: seconds      161       175       301
+  busy                             100%      100%      100%
+  computing                        88%       87%       87%
+  memory cleaning                  3%        4%        3%
+
+The work waits for the processor, not for the disk or for other tasks. In the third run the same work needed 74% more
+processor time (4,143 / 2,376), so the processor itself ran slower, and was not only shared with other programs.

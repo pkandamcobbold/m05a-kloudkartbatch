@@ -79,6 +79,14 @@ def time_windows(promotions):
     return windows
 
 
+def hours_of(window):
+    """Return the start of every hour that a window touches on its own day."""
+    midnight = datetime.combine(window.day, datetime.min.time())
+    hours = [midnight + timedelta(hours=hour) for hour in range(24)]
+    return [hour for hour in hours
+            if hour < window.ends_at and hour + timedelta(hours=1) > window.starts_at]
+
+
 def without_comparable_days(windows):
     """Return the promotions that no ordinary day can be compared with."""
     return {window.promo_code for window in windows if window.comparable_days == 0}
@@ -89,6 +97,9 @@ def measure_promotions(spark, windows, events, order_lines):
     spark.createDataFrame(windows, WINDOW_COLUMNS).createOrReplaceTempView("windows")
     # Naming the days lets Iceberg skip the files of all other days, about half of them.
     days = ", ".join(f"DATE'{day}'" for day in sorted({window.day for window in windows}))
+    # Most promotions last two hours, so this leaves out most rows of the days that are read.
+    hours = ", ".join(f"TIMESTAMP'{hour}'" for hour in sorted(
+        {hour for window in windows for hour in hours_of(window)}))
 
     def in_window(table, time):
         return (f"w.day = to_date({table}.{time}) AND {table}.{time} >= w.starts_at "
@@ -113,6 +124,7 @@ def measure_promotions(spark, windows, events, order_lines):
             LEFT ANTI JOIN large_accounts AS large ON e.customer_id = large.customer_id
             WHERE e.price_ghs > 0  -- leaves out free gifts, and searches, which have no price
               AND lake.system.days(e.event_ts) IN ({days})
+              AND date_trunc('HOUR', e.event_ts) IN ({hours})
             GROUP BY ALL),
         actions AS (
             SELECT /*+ BROADCAST(w) */ w.promo_code, w.scope,

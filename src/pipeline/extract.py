@@ -96,7 +96,8 @@ def read_version(spark, files, source, version):
     frame = (spark.read.schema(schema).parquet(*paths) if paths
              else spark.createDataFrame([], schema).withColumn("_metadata", F.expr(
                  "named_struct('file_path', '', 'row_index', 0L)")))
-    in_folder = F.regexp_extract("_metadata.file_path", f"({source.folder}/.*)", 1)
+    in_folder = F.expr("substring(_metadata.file_path, "
+                       f"locate('{source.folder}/', _metadata.file_path))")
     return frame.select("*", in_folder.alias("raw_file"),
                         F.col("_metadata.row_index").alias("row_in_file"))
 

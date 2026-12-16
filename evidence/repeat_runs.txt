@@ -1,0 +1,27 @@
+Seconds per run and per stage, peak memory in MiB. 'load' includes the cleaning.
+
+GMT       kind  job              seconds    peak   extract      load   correct   measure   publish reconcile
+18:34:12  cold  month 2026-03      130.9   3,948        26        53        26        23         1         1
+18:36:24  cold  month 2025-12      133.7   4,561        23        62        20        26         1         1
+18:38:39  cold  full rebuild       879.7   5,104        23       789        43        21         2         0
+18:53:19  warm  month 2026-03      132.0   3,898        25        49        31        24         1         1
+18:55:31  warm  month 2025-12      127.6   4,469        20        62        20        22         2         0
+18:57:39  warm  full rebuild       848.5   4,975        21       761        42        20         2         1
+19:11:47  warm  month 2026-03      121.4   3,848        25        48        23        22         2         0
+19:13:49  warm  month 2025-12      121.0   4,462        20        57        18        22         2         0
+19:15:50  warm  full rebuild       815.1   4,992        20       721        51        19         2         0
+19:29:25  warm  month 2026-03      123.3   3,846        25        49        24        22         1         1
+19:31:28  warm  month 2025-12      122.7   4,380        20        58        19        23         1         1
+19:33:31  warm  full rebuild       814.7   5,080        20       728        43        20         2         0
+19:47:06  warm  month 2026-03      123.3   3,981        24        48        26        22         1         1
+19:49:09  warm  month 2025-12      124.2   4,464        21        57        21        22         2         0
+19:51:13  warm  full rebuild       838.9   5,137        22       750        42        21         2         1
+20:05:12  warm  month 2026-03      123.4   4,317        25        49        24        22         2         1
+20:07:16  warm  month 2025-12      129.9   4,541        24        60        20        22         2         1
+20:09:26  warm  full rebuild       828.4   5,151        22       738        43        21         2         1
+
+5 warm runs of each job, in seconds. p95 is interpolated between runs.
+job                 cold  fastest   median      p95    worst  limit  all runs inside the limit
+month 2026-03      130.9    121.4    123.3    130.3    132.0    180  6 of 6
+month 2025-12      133.7    121.0    124.2    129.4    129.9    180  6 of 6
+full rebuild       879.7    814.7    828.4    846.6    848.5   1200  6 of 6
