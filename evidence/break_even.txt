@@ -1,0 +1,96 @@
+Command      spark-submit reporting/break_even.py
+Started      2026-12-16 09:26:59 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+Each promotion in its own category, compared with the same hours on ordinary days.
+Money in thousands of GHS. 'Shop' is the extra revenue of the whole shop.
+'Pays below' is the cost of goods, as a share of the full price, under which the
+promotion earned more than an ordinary day. 'Or' is the same share if shoppers also
+had the discount on the lines without a promotion code (F-06).
+
+code        date        category                off   revenue  ordinary  discount    extra     shop  pays below    or
+FS2410A     2024-10-07  Fashion                 25%       584        40       155      544      295     78%      74%
+FS2410B     2024-10-14  Groceries               15%       159        10        23      148     -169     87%      84%
+FS2410C     2024-10-17  Appliances              40%     3,726       111     1,922    3,615    3,479     65%      59%
+FS2411A     2024-11-02  Groceries               15%       148        12        22      135     -259     86%      84%
+FS2411B     2024-11-13  Phones and Accessories  40%     1,424       235       732    1,189    1,044     62%      55%
+FS2411C     2024-11-20  Appliances              40%     3,336       105     1,667    3,231    3,095     66%      59%
+BLACKFRI24  2024-11-29  ALL                     20%    10,507     4,176     2,173    6,331    6,331     74%      70%
+FS2412A     2024-12-03  Fashion                 20%       714        68       147      646      304     81%      78%
+FS2412B     2024-12-08  Groceries               40%       137        12        71      125    2,335     64%      58%
+FS2412C     2024-12-11  Fashion                 10%     1,116        54       105    1,062      863     91%      90%
+FS2501A     2025-01-03  Fashion                 15%       455        42        66      412      187     86%      84%
+FS2501B     2025-01-20  Phones and Accessories  20%     2,188       330       455    1,858    1,612     80%      77%
+FS2501C     2025-01-29  Fashion                 40%       495        58       258      437      108     63%      57%
+FS2502A     2025-02-09  Phones and Accessories  15%     1,843       261       275    1,582    1,435     85%      83%
+FS2502B     2025-02-19  Groceries               25%       153         8        42      146     -109     78%      74%
+FS2502C     2025-02-22  Groceries               10%       231        11        22      220     -196     91%      90%
+FS2503A     2025-03-02  Groceries               15%       431        10        63      421       96     87%      85%
+FS2503B     2025-03-18  Groceries               30%       120        12        41      109    1,713     73%      68%
+FS2503C     2025-03-29  Phones and Accessories  25%     4,468       448     1,190    4,020    3,665     77%      73%
+FS2504A     2025-04-02  Phones and Accessories  20%     1,880       321       397    1,559    1,355     80%      77%
+FS2504B     2025-04-11  Fashion                 40%       468        55       237      413       83     64%      57%
+FS2504C     2025-04-12  Groceries               20%       273        16        56      257     -318     82%      79%
+FS2505A     2025-05-15  Fashion                 25%       504        60       132      443       41     77%      72%
+FS2505B     2025-05-18  Appliances              10%     5,062       166       465    4,897    4,633     91%      90%
+FS2505C     2025-05-21  Groceries               30%       165         8        57      156     -136     73%      69%
+FS2506A     2025-06-03  Phones and Accessories  40%     1,457       331       736    1,126      871     60%      53%
+FS2506B     2025-06-21  Appliances              20%     6,132       239     1,257    5,893    5,492     82%      79%
+FS2506C     2025-06-29  Groceries               15%       212        11        31      201     -186     87%      84%
+FS2507A     2025-07-05  Phones and Accessories  10%     2,716       435       252    2,281    1,870     90%      88%
+FS2507B     2025-07-09  Fashion                 10%     1,029        52        96      976      710     91%      90%
+FS2507C     2025-07-11  Appliances              20%    15,926       212     3,245   15,714   15,424     83%      80%
+FS2508A     2025-08-07  Groceries               30%       177        11        63      166     -239     72%      69%
+FS2508B     2025-08-08  Phones and Accessories  25%     7,802       375     2,086    7,428    7,075     78%      74%
+FS2508C     2025-08-23  Groceries               25%       204        16        55      188     -464     77%      73%
+FS2509A     2025-09-14  Groceries               30%       263        10        90      252     -111     74%      69%
+FS2509B     2025-09-25  Fashion                 20%       723        54       146      670      250     82%      79%
+FS2509C     2025-09-28  Appliances              15%     5,240       207       741    5,033    4,728     87%      84%
+FS2510A     2025-10-02  Appliances              20%    24,835       171     5,111   24,664   24,363     83%      80%
+FS2510B     2025-10-15  Phones and Accessories  30%     7,271       374     2,511    6,897    6,557     73%      69%
+FS2510C     2025-10-31  Groceries               30%       221        16        77      205     -412     73%      68%
+FS2511A     2025-11-16  Groceries               15%       267        14        39      254     -242     87%      84%
+FS2511B     2025-11-19  Phones and Accessories  40%     6,545       418     3,401    6,128    5,786     64%      58%
+FS2511C     2025-11-21  Appliances              10%     8,628       249       786    8,379    8,035     91%      90%
+BLACKFRI25  2025-11-28  ALL                     20%    13,726     5,130     2,787    8,595    8,595     76%      71%
+FS2512A     2025-12-03  Phones and Accessories  20%     3,993       563       813    3,429    2,967     81%      77%
+FS2512B     2025-12-17  Groceries               40%       252        14       131      238     -474     65%      58%
+FS2512C     2025-12-30  Appliances              10%     7,073       352       644    6,721    6,064     91%      90%
+FS2601A     2026-01-01  Groceries               10%       290        11        27      279     -234     91%      90%
+FS2601B     2026-01-14  Appliances              30%    17,135       197     5,837   16,938   16,632     74%      70%
+FS2601C     2026-01-28  Appliances              30%    23,160       223     7,967   22,937   22,623     74%      70%
+FS2602A     2026-02-19  Groceries               40%       174        10        91      164     -317     64%      58%
+FS2602B     2026-02-22  Groceries               40%       141        14        72      127     -516     64%      57%
+FS2602C     2026-02-25  Appliances              15%     8,689       272     1,274    8,417    7,968     87%      85%
+FS2603A     2026-03-17  Fashion                 25%     1,576        73       428    1,504      852     78%      74%
+FS2603B     2026-03-28  Groceries               30%       267        18        89      249     -627     74%      68%
+FS2603C     2026-03-30  Phones and Accessories  20%     3,187       347       648    2,840    2,476     81%      78%
+FS2604A     2026-04-09  Fashion                 25%       865        84       236      781       74     77%      73%
+FS2604B     2026-04-10  Fashion                 25%       758        66       205      691       87     77%      73%
+FS2604C     2026-04-11  Fashion                 15%     1,083        78       158    1,005      339     86%      84%
+FS2605A     2026-05-15  Fashion                 15%     1,379        75       201    1,304      658     87%      84%
+FS2605B     2026-05-23  Appliances              10%     8,799       295       815    8,504    7,970     91%      90%
+FS2605C     2026-05-24  Fashion                 40%       878        53       457      825      329     64%      58%
+FS2606A     2026-06-03  Appliances              40%     9,454       274     4,930    9,180    8,620     65%      59%
+FS2606B     2026-06-14  Fashion                 25%       864        57       234      808      368     78%      74%
+FS2606C     2026-06-24  Appliances              20%     6,884       266     1,440    6,618    6,041     82%      79%
+FS2607A     2026-07-11  Appliances              10%     8,408       313       769    8,095    7,595     91%      90%
+FS2607B     2026-07-12  Groceries               15%       238        11        34      226     -295     87%      84%
+FS2607C     2026-07-17  Fashion                 20%       902        78       183      823      156     82%      78%
+FS2608A     2026-08-08  Groceries               25%       312        18        85      294     -515     78%      74%
+FS2608B     2026-08-14  Appliances              15%    39,066       299     5,659   38,767   38,252     87%      85%
+FS2608C     2026-08-27  Groceries               25%       316        13        86      303     -339     78%      74%
+FS2609A     2026-09-04  Phones and Accessories  10%     3,780       352       353    3,428    3,123     91%      89%
+FS2609B     2026-09-19  Fashion                 20%       888        89       183      799       -4     81%      78%
+FS2609C     2026-09-20  Appliances              25%     5,685       241     1,540    5,444    5,002     78%      74%
+
+If goods cost this share of the full price              50%    60%    70%    80%    90%
+promotions that paid                                     74     74     61     36     11
+the same, if the lines without a code were cheaper       74     61     52     24      0
+
+74 promotions, of which 74 raised the revenue of their category and 53 that of the whole shop.
+Together: GHS 280,742,697 extra revenue, after GHS 69,870,657 of discounts.
+--- measurement
+Result       finished
+Time         41.7 s
+Peak memory  1,236 MiB

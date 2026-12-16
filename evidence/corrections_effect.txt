@@ -1,0 +1,24 @@
+Command      spark-submit reporting/corrections_effect.py
+Started      2026-12-16 09:24:48 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+5,089,479 order lines, 1,884 with another discount than before.
+1,884 of them match the old and the new discount in the table `corrections`. 0 lines changed in any other way.
+
+GHS, all statuses                                             before               after        difference
+discounts on all order lines                          113,329,123.69      113,676,706.20        347,582.51
+net amount of all order lines                       6,359,239,344.68    6,358,891,762.17       -347,582.51
+
+2 of 148 promotion results change:
+FS2603A, category: orders                                   2,741.00            2,741.00              0.00
+FS2603A, category: discount_ghs                           248,308.02          428,495.17        180,187.15
+FS2603A, category: net_revenue_ghs                      1,756,208.57        1,576,021.42       -180,187.15
+FS2603A, category: ordinary_net_revenue_ghs                72,500.95           72,500.95              0.00
+FS2603A, shop: orders                                       2,745.00            2,745.00              0.00
+FS2603A, shop: discount_ghs                               248,308.02          428,495.17        180,187.15
+FS2603A, shop: net_revenue_ghs                          1,767,908.44        1,587,721.29       -180,187.15
+FS2603A, shop: ordinary_net_revenue_ghs                   735,934.70          735,934.70              0.00
+--- measurement
+Result       finished
+Time         129.4 s
+Peak memory  3,342 MiB
