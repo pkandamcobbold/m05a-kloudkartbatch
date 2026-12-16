@@ -1,9 +1,10 @@
 """Run a command inside a container and report its time, peak memory and how it ended.
 
-Usage: python measure_command.py <command> [arguments...]
+Usage: python measure_command.py [--must-finish] <command> [arguments...]
 
-The command may be killed for using too much memory. That is a result to report,
-so this script then ends normally. Any other failure makes this script fail too.
+The command may be killed for using too much memory. In an experiment that is a result to
+report, so this script then ends normally. Any other failure makes this script fail too.
+With --must-finish, which the pipeline uses, a killed command is a failure as well.
 It is used for all three engines, because each container has limited resources.
 """
 
@@ -31,8 +32,11 @@ def out_of_memory_kills():
 
 def main():
     command = sys.argv[1:]
+    must_finish = command[:1] == ["--must-finish"]
+    if must_finish:
+        command = command[1:]
     if not command:
-        sys.exit("usage: python measure_command.py <command> [arguments...]")
+        sys.exit("usage: python measure_command.py [--must-finish] <command> [arguments...]")
 
     quota, period = (CGROUP / "cpu.max").read_text().split()
     memory_limit = int((CGROUP / "memory.max").read_text())
@@ -62,7 +66,7 @@ def main():
     print(f"Result       {ending}")
     print(f"Time         {seconds:,.1f} s")
     print(f"Peak memory  {usage.ru_maxrss * KIB / MIB:,.0f} MiB")
-    sys.exit(0 if exit_code == 0 or out_of_memory else 1)
+    sys.exit(0 if exit_code == 0 or (out_of_memory and not must_finish) else 1)
 
 
 if __name__ == "__main__":

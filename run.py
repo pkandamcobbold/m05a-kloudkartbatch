@@ -6,6 +6,20 @@ Commands:
   setup             start the containers and check that Spark and Iceberg work
   generate dev      create the practice data, about 2% of the real volume
   generate history  create the full two-year history
+  rebuild DATASET   run the whole pipeline: raw exports to clean, published tables
+  month YYYY-MM     process one month again, and leave the files of the others alone
+  maintain DATASET  join small files and remove old versions of the clean tables
+  check DATASET     check the finished tables a second way
+  test              test the cleaning rules on a few made-up rows
+  rehearse          rehearse failures on the practice data: a killed run, two runs at
+                    once, a changed column
+  runs DATASET      list the latest runs, and how each one ended
+  rollback RUN_ID DATASET
+                    return all tables together to the version of an older run
+  promotion-results show every promotion next to the same hours on ordinary days
+  break-even        show below which cost of goods each promotion paid for itself
+  corrections-effect
+                    show the figures before and after Finance's corrections
   baseline DATASET  run the analyst's script under the laptop's limits (2 CPUs,
                     2 GB) and save the measurement in evidence/
   baseline-scales   do the same at 1%, 2%, 2.5% and 3% of the real volume, to find
@@ -18,6 +32,9 @@ Commands:
                     compare it with Spark's numbers too
   profile           run the profiling notebook from a fresh start and save its results
   layout-trial      compare monthly and daily files on three real months
+  tuning-trial      change one setting at a time in the slowest step, and measure
+  uneven-work       show what one customer number shared by all guests does to a question
+  fix-impact        undo one fix at a time, and measure what it does to the promotions
   comparison-trial  find out which ordinary days a promotion should be compared with
   correction-trial  try how corrections are applied, published and kept, on three rows
 
@@ -46,6 +63,10 @@ DATASET_SCALES = {
     "scale_2_5pct": "0.025",
     "scale_3pct": "0.03",
 }
+PIPELINE_DATASETS = ["dev", "history", "triple"]  # the ones with clean tables
+PIPELINE_COMMANDS = ("rebuild", "month", "maintain", "check", "test", "rehearse", "fix-impact",
+                     "tuning-trial", "runs", "rollback", "promotion-results", "break-even",
+                     "corrections-effect", "uneven-work")
 # Smallest first. The script survives 2.5% and is killed at 3%, so 3% is the top.
 BASELINE_SCALES = ["scale_1pct", "dev", "scale_2_5pct", "scale_3pct"]
 
@@ -104,6 +125,56 @@ def setup():
 def generate(dataset):
     compose("exec", "-T", "spark", "sh", "-c", GENERATE_SCRIPT,
             "generate", dataset, DATASET_SCALES[dataset])
+
+
+def spark_submit(evidence_name, script, *arguments):
+    """Run a script of src/ in Spark, with src/ as the place to import from.
+
+    The output is saved in evidence/, except when it is about the practice data.
+    """
+    command = ["exec", "-T", "--workdir", "/home/jovyan/work",
+               "--env", "PYTHONPATH=/home/jovyan/work", "--env", "PYTHONDONTWRITEBYTECODE=1",
+               "spark", "python", "experiments/measure_command.py", "--must-finish",
+               "spark-submit", script, *arguments]
+    if "dev" in arguments:
+        compose(*command)
+    else:
+        compose_to_evidence(f"{evidence_name}.txt", *command)
+
+
+def pipeline_command(arguments):
+    """Run one of the commands that work on the clean tables."""
+    name, dataset = arguments.command, getattr(arguments, "dataset", None)
+    if name == "rebuild":
+        spark_submit(f"rebuild_{dataset}", "pipeline/main.py", "--dataset", dataset)
+    elif name == "month":
+        spark_submit(f"month_{arguments.month}_{dataset}", "pipeline/main.py", "--dataset", dataset,
+                     "--month", arguments.month)
+    elif name == "maintain":
+        spark_submit(f"maintain_{dataset}", "pipeline/maintain.py", "--dataset", dataset)
+    elif name == "check":
+        spark_submit(f"check_{dataset}", "checks/verify_tables.py", "--dataset", dataset)
+    elif name == "runs":
+        spark_submit(f"runs_{dataset}", "pipeline/recover.py", "--dataset", dataset)
+    elif name == "rollback":
+        spark_submit(f"rollback_{dataset}", "pipeline/recover.py", "--dataset", dataset,
+                     "--roll-back-to", arguments.run_id)
+    elif name == "test":
+        spark_submit("test", "checks/test_transform.py")
+    elif name == "rehearse":
+        spark_submit("rehearse", "checks/rehearse_failures.py")
+    elif name == "fix-impact":
+        spark_submit("fix_impact", "experiments/fix_impact.py")
+    elif name == "promotion-results":
+        spark_submit("promotion_results", "reporting/promotion_results.py")
+    elif name == "break-even":
+        spark_submit("break_even", "reporting/break_even.py")
+    elif name == "corrections-effect":
+        spark_submit("corrections_effect", "reporting/corrections_effect.py")
+    elif name == "tuning-trial":
+        spark_submit("tuning_trial", "experiments/tuning_trial.py")
+    elif name == "uneven-work":
+        spark_submit("uneven_work", "experiments/uneven_work.py")
 
 
 def baseline(dataset):
@@ -209,7 +280,8 @@ def log_command(started_at, seconds, outcome):
     COMMAND_LOG.parent.mkdir(exist_ok=True)
     command = " ".join(sys.argv[1:])
     with COMMAND_LOG.open("a", encoding="utf-8") as log:
-        log.write(f"{started_at:%Y-%m-%d %H:%M:%S} GMT | {command} | {seconds:,.0f} s | {outcome}\n")
+        log.write(f"{started_at:%Y-%m-%d %H:%M:%S} GMT | {command} | "
+                  f"{seconds:,.0f} s | {outcome}\n")
 
 
 def main():
@@ -218,6 +290,22 @@ def main():
     commands.add_parser("setup", help="start the containers and check them")
     generate_parser = commands.add_parser("generate", help="create one raw dataset")
     generate_parser.add_argument("dataset", choices=DATASET_SCALES)
+    rebuild_parser = commands.add_parser("rebuild", help="run the whole pipeline")
+    rebuild_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
+    month_parser = commands.add_parser("month", help="process one month again")
+    month_parser.add_argument("month", metavar="YYYY-MM")
+    month_parser.add_argument("dataset", nargs="?", choices=PIPELINE_DATASETS, default="history")
+    maintain_parser = commands.add_parser("maintain", help="tidy the clean tables")
+    maintain_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
+    check_parser = commands.add_parser("check", help="check the finished tables a second way")
+    check_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
+    commands.add_parser("test", help="test the cleaning rules")
+    commands.add_parser("rehearse", help="rehearse failures on the practice data")
+    runs_parser = commands.add_parser("runs", help="list the latest runs of the pipeline")
+    runs_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
+    rollback_parser = commands.add_parser("rollback", help="return all tables to an older run")
+    rollback_parser.add_argument("run_id")
+    rollback_parser.add_argument("dataset", choices=PIPELINE_DATASETS)
     baseline_parser = commands.add_parser("baseline", help="measure the analyst's script")
     baseline_parser.add_argument("dataset", choices=DATASET_SCALES)
     commands.add_parser("baseline-scales", help="find the largest volume the script survives")
@@ -227,6 +315,12 @@ def main():
     duckdb_parser.add_argument("dataset", choices=DATASET_SCALES)
     commands.add_parser("profile", help="rerun the profiling notebook")
     commands.add_parser("layout-trial", help="compare monthly and daily files")
+    commands.add_parser("promotion-results", help="show promotions and ordinary days")
+    commands.add_parser("break-even", help="show below which cost each promotion paid")
+    commands.add_parser("corrections-effect", help="show figures before and after Finance's list")
+    commands.add_parser("tuning-trial", help="change one setting at a time, and measure")
+    commands.add_parser("uneven-work", help="measure a question per customer with guests")
+    commands.add_parser("fix-impact", help="measure what each fix does to the results")
     commands.add_parser("comparison-trial", help="test how to choose comparable ordinary days")
     commands.add_parser("correction-trial", help="try how corrections are applied and kept")
     arguments = parser.parse_args()
@@ -239,6 +333,8 @@ def main():
             setup()
         elif arguments.command == "generate":
             generate(arguments.dataset)
+        elif arguments.command in PIPELINE_COMMANDS:
+            pipeline_command(arguments)
         elif arguments.command == "baseline":
             baseline(arguments.dataset)
         elif arguments.command == "baseline-scales":

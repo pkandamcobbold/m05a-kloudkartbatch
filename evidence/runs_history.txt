@@ -1,0 +1,19 @@
+Command      spark-submit pipeline/recover.py --dataset history
+Started      2026-12-16 09:27:42 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+run                     started (GMT)     minutes  what                                      result
+20261216T091802Z-b494   2026-12-16 09:18        2  maintenance                               complete
+20261216T091440Z-95ca   2026-12-16 09:14        3  2026-03                                   complete
+20261216T075244Z-b66d   2026-12-16 07:52       21  full rebuild                              complete
+20261216T054638Z-4279   2026-12-16 05:46        3  2025-12                                   complete
+20261216T054348Z-c194   2026-12-16 05:43        3  2026-03                                   complete
+20261216T053814Z-0226   2026-12-16 05:38        3  2026-03                                   complete
+20261216T040258Z-d5f1   2026-12-16 04:03        3  2026-03                                   complete
+20261216T034402Z-c195   2026-12-16 03:44        3  2026-03                                   complete
+20261216T032611Z-0470   2026-12-16 03:26       18  full rebuild                              complete
+20261216T021247Z-30cd   2026-12-16 02:12        3  2026-03                                   complete
+--- measurement
+Result       finished
+Time         14.5 s
+Peak memory  539 MiB
