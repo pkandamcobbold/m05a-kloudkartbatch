@@ -1,4 +1,4 @@
-"""Make a dataset with three times the rows, to test next year's volume.
+"""Make a dataset with three times the rows, to test a much larger volume.
 
 Run through `python run.py triple`. The generator cannot make more than twice the volume, so
 every raw file is copied with its rows three times. The second and third copy get their own

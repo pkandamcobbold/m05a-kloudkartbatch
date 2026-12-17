@@ -22,6 +22,7 @@ RAW_COLUMNS = ("event_id STRING, session_id STRING, customer_id BIGINT, product_
                "city STRING, referrer STRING, order_id STRING, app_version STRING")
 FIRST_DAY, DAY_AFTER_LAST = "2026-06-01", "2026-09-01"
 REPLACED_MONTH = "2026-08"
+PESEWAS_PER_CEDI = 100
 IN_REPLACED_MONTH = "event_ts >= '2026-08-01' AND event_ts < '2026-09-01'"
 # Events arrive up to 4 days late (data_findings.md, F-12), so read that many more folders.
 LAST_FOLDER = "2026-09-04"
@@ -57,7 +58,7 @@ def read_events(spark):
     return (
         spark.read.schema(RAW_COLUMNS).parquet(*folders)
         .where((F.col("event_ts") >= FIRST_DAY) & (F.col("event_ts") < DAY_AFTER_LAST))
-        .withColumn("price_ghs", (F.col("price_pesewas") / 100).cast("decimal(12,2)"))
+        .withColumn("price_ghs", (F.col("price_pesewas") / PESEWAS_PER_CEDI).cast("decimal(12,2)"))
         .drop("price_pesewas")
         .join(F.broadcast(products), "product_id", "left")
     )

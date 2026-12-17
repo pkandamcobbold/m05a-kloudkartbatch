@@ -14,7 +14,7 @@ import time
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
-from stage_metrics import print_stage_metrics
+from experiments.stage_metrics import print_stage_metrics
 
 # Only the columns the report uses. Each has the same name in every raw file.
 EVENTS_SCHEMA = "product_id INT, event_type STRING, event_ts TIMESTAMP"

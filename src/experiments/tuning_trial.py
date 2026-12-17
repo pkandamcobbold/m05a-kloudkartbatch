@@ -33,7 +33,7 @@ SMALL_TASK = str(64 * MIB)
 class Variant(NamedTuple):
     name: str
     settings: dict = {}
-    partitioned_by: str = "days(event_ts)"
+    partitioned_by: str = "days(event_ts)"  # as built then. ADR-006 later added the category
     properties: dict = {}
 
 
@@ -56,8 +56,8 @@ QUERIES = {
 }
 
 
-def clean_events(spark):
-    """Return the clean events, the way stages 1 and 2 of the pipeline make them."""
+def read_raw_events(spark):
+    """Return the raw events of both platforms, and the products."""
     folder = RAW_FOLDER / "history"
     files = extract.find_files(folder, CLICKSTREAM)
     old, new = [extract.read_version(spark, files, CLICKSTREAM, version)
@@ -110,7 +110,7 @@ def measure_query(spark, condition):
 
 
 def try_variant(spark, variant):
-    raw, products = clean_events(spark)
+    raw, products = read_raw_events(spark)
     for name, value in variant.settings.items():
         spark.conf.set(name, value)
     create_table(spark, variant)

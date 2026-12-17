@@ -5,15 +5,18 @@ variant is a temporary view of the clean tables with one problem put back. The n
 the findings in docs/data_findings.md.
 """
 
+from textwrap import fill
+
 from pyspark.sql import SparkSession
 
 from pipeline import extract, transform
 from pipeline.config import RAW_FOLDER, Scope
 from pipeline.contracts import ORDERS
-from pipeline.promotions import measure_promotions, time_windows
+from pipeline.promotions import LARGE_QUANTITY, measure_promotions, time_windows
 
 CLEAN = "lake.kk"
 OLDER_NOVEMBER_EXPORT = "export_date=2025-12-02"
+NEW_PLATFORM_DAY = "2025-07-13"  # the first day with the new action names (F-02)
 EVENTS, ORDER_LINES = f"{CLEAN}.events", f"{CLEAN}.order_lines"
 # Each variant: the finding, the table that changes, and its rows with the problem put back.
 VARIANTS = {
@@ -21,7 +24,7 @@ VARIANTS = {
         SELECT * FROM {ORDER_LINES} UNION ALL SELECT * FROM older_november"""),
     "F-02 new action names not recognised": ("events", f"""
         SELECT * EXCEPT (event_type), CASE
-            WHEN event_ts >= DATE'2025-07-13' AND event_type IN ('view', 'add_to_cart')
+            WHEN event_ts >= DATE'{NEW_PLATFORM_DAY}' AND event_type IN ('view', 'add_to_cart')
             THEN 'unknown' ELSE event_type END AS event_type FROM {EVENTS}"""),
     "F-03 app orders one hour late": ("order_lines", f"""
         SELECT * EXCEPT (ordered_at), CASE
@@ -30,7 +33,8 @@ VARIANTS = {
             THEN ordered_at + INTERVAL 1 HOUR ELSE ordered_at END AS ordered_at
         FROM {ORDER_LINES}"""),
     "F-04 large account counted as a shopper": ("order_lines", f"""
-        SELECT * EXCEPT (quantity), least(quantity, 19) AS quantity FROM {ORDER_LINES}"""),
+        SELECT * EXCEPT (quantity), least(quantity, {LARGE_QUANTITY - 1}) AS quantity
+        FROM {ORDER_LINES}"""),
     "F-05 Finance's corrections not applied": ("order_lines", f"""
         SELECT * FROM {ORDER_LINES} VERSION AS OF 'before_corrections'"""),
     "F-08 resent events counted twice": ("events", f"""
@@ -64,6 +68,15 @@ def results_of(spark, events, order_lines):
     return results
 
 
+def list_changed(name, broken, right):
+    """Name the promotions behind the first column of the table, with the change of each one."""
+    change = 100 * (broken["times"] / right["times"] - 1).xs("category", level="scope")
+    changed = change[change.abs() > NOTICEABLE_PERCENT]
+    if not changed.empty:
+        text = ", ".join(f"{code} {percent:+.1f}%" for code, percent in changed.items())
+        print(fill(f"{name}: {text}", width=100, subsequent_indent="  "))
+
+
 def show(name, broken, right):
     """Print how many promotions change, and by how much at most.
 
@@ -88,7 +101,8 @@ def main():
     spark.sparkContext.setLogLevel("ERROR")
     older_november_lines(spark).createOrReplaceTempView("older_november")
     right = results_of(spark, EVENTS, ORDER_LINES)
-    print(f"{len(right) // 2} promotions, in their own category unless the column says 'shop'.")
+    promotions = len(right.xs("category", level="scope"))
+    print(f"{promotions} promotions, in their own category unless the column says 'shop'.")
     print("'times' is the result divided by an ordinary day. A promotion counts as changed above "
           f"{NOTICEABLE_PERCENT}%,\nor when nothing is left to divide. 'most %' leaves those out.")
     print(f"Extra revenue of all promotions with every fix: GHS "
@@ -96,12 +110,17 @@ def main():
     print(f"{'':<42}{'revenue, times':>18}{'views, times':>18}{'extra GHS':>12}{'shop':>9}")
     print(f"{'problem put back':<42}{'changed':>8}{'most %':>10}{'changed':>8}{'most %':>10}"
           f"{'million':>12}{'flipped':>9}")
+    results = {}
     for name, (table, rows) in VARIANTS.items():
         spark.sql(rows).createOrReplaceTempView("broken")
-        show(name, results_of(spark, "broken" if table == "events" else EVENTS,
-                              "broken" if table == "order_lines" else ORDER_LINES), right)
+        results[name] = results_of(spark, "broken" if table == "events" else EVENTS,
+                                   "broken" if table == "order_lines" else ORDER_LINES)
+        show(name, results[name], right)
     print("\n'shop flipped' counts promotions that move across an ordinary day's revenue of the "
-          "whole shop,\nso that a loss looks like a gain, or a gain like a loss.")
+          "whole shop,\nso that a loss looks like a gain, or a gain like a loss.\n")
+    print("The promotions whose revenue changes, and by how much:")
+    for name, broken in results.items():
+        list_changed(name, broken, right)
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 WARM_RUNS = 5
+SHOWN = 3000  # characters: the end of a run's output, shown when it fails
 DATA_FOLDERS = [Path("/home/jovyan/data"), Path("/home/jovyan/lake/warehouse")]
 JOBS = {  # name: (arguments of the pipeline, limit in seconds from the brief)
     "month 2026-03": (["--month", "2026-03"], 3 * 60),
@@ -60,7 +61,7 @@ def run_once(job, kind, dataset):
          "spark-submit", "pipeline/main.py", "--dataset", dataset, *arguments],
         capture_output=True, encoding="utf-8")
     if part.returncode != 0:
-        sys.exit(f"{job} failed:\n{part.stdout[-3000:]}\n{part.stderr[-3000:]}")
+        sys.exit(f"{job} failed:\n{part.stdout[-SHOWN:]}\n{part.stderr[-SHOWN:]}")
     started = re.search(r"^Started +\S+ (\S+) GMT", part.stdout, re.MULTILINE)[1]
     seconds = float(re.search(r"^Time +([\d,.]+) s", part.stdout, re.MULTILINE)[1].replace(",", ""))
     peak = re.search(r"^Peak memory +(\S+) MiB", part.stdout, re.MULTILINE)[1]

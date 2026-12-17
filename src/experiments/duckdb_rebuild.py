@@ -17,7 +17,7 @@ from pathlib import Path
 import duckdb
 
 from pipeline.config import PERIOD_END, PERIOD_START
-from pipeline.promotions import LARGE_QUANTITY, WINDOW_COLUMNS, time_windows
+from pipeline.promotions import LARGE_QUANTITY, WINDOW_COLUMNS, Window, time_windows
 from pipeline.transform import FIRST_LATE_EXPORT, GIFT_CODE, LAST_LATE_EXPORT, PESEWAS_PER_CEDI
 
 Promotion = namedtuple("Promotion", "promo_code category starts_at ends_at")
@@ -121,8 +121,8 @@ STEPS = {
                 FROM read_parquet('{out}/events/*/*.parquet') AS e
                 JOIN windows AS w ON e.day = w.day AND event_ts >= starts_at AND event_ts < ends_at
                     AND (w.category IS NULL OR w.category = e.category)
-                WHERE price_ghs > 0 AND (customer_id IS NULL
-                    OR customer_id NOT IN (SELECT customer_id FROM large))
+                WHERE price_ghs > 0
+                    AND NOT EXISTS (FROM large WHERE large.customer_id = e.customer_id)
                 GROUP BY ALL),
             sales AS (
                 SELECT w.promo_code, w.scope,
@@ -133,7 +133,7 @@ STEPS = {
                 JOIN windows AS w ON l.ordered_at::DATE = w.day AND ordered_at >= starts_at
                     AND ordered_at < ends_at AND (w.category IS NULL OR w.category = l.category)
                 WHERE status <> 'cancelled' AND NOT is_gift
-                  AND customer_id NOT IN (SELECT customer_id FROM large)
+                  AND NOT EXISTS (FROM large WHERE large.customer_id = l.customer_id)
                 GROUP BY ALL)
             SELECT * FROM actions FULL JOIN sales USING (promo_code, scope)
         ) TO '{out}/promo_performance.parquet' (FORMAT parquet)""",
@@ -148,7 +148,8 @@ def run_steps(connection, values, months):
             promotions = connection.sql(
                 f"SELECT {', '.join(Promotion._fields)} FROM promotions").fetchall()
             connection.execute(f"CREATE TABLE windows ({WINDOW_COLUMNS.replace('STRING', 'TEXT')})")
-            connection.executemany(f"INSERT INTO windows VALUES ({', '.join('?' * 8)})",
+            places = ", ".join("?" * len(Window._fields))
+            connection.executemany(f"INSERT INTO windows VALUES ({places})",
                                    time_windows([Promotion(*row) for row in promotions]))
         # One month at a time: sorting two years at once did not fit in memory.
         for month in months if "{month}" in sql else [None]:

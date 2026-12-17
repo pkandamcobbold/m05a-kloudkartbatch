@@ -4,8 +4,9 @@ Run through `python run.py comparison-trial`. The main test is a placebo test: i
 hours in which no promotion ran, predicts them with each method, and measures the error. The
 method with the smallest error gives the fairest comparison.
 
-This is not the pipeline. It applies only the fixes that change these figures (F-01, F-02,
-F-03, F-08 and F-13 in data_findings.md). Finance's corrections are not applied.
+This is not the pipeline and does not import it, so some of its constants are written here a
+second time. It applies only the fixes that change these figures (F-01, F-02, F-03, F-08 and
+F-13 in data_findings.md). Finance's corrections are not applied.
 """
 
 import pandas as pd
@@ -23,7 +24,10 @@ FIRST_LATE_EXPORT, LAST_LATE_EXPORT = "2025-04-02", "2026-05-02"  # F-03
 LARGE_QUANTITY = 20  # only the large account buys this many units on one line (F-04)
 SILENT_DAYS = {pd.Timestamp("2025-07-12"), pd.Timestamp("2025-07-13")}
 
+RESENT_FILE = "resend"  # part of the name of every file that was sent twice (F-08)
+GIFT_CODE = "FREEGIFT"  # marks a free item, not a promotion (F-13)
 DECEMBER = 12
+NEAR_DECEMBER = ("11-15", "01-15")  # from 15 November, until 15 January
 COMPARABLE_DAYS = 4
 MAX_WEEKS_AWAY = 8
 PLACEBO_DAYS_AROUND = 21  # place the pretended sales up to this many days from a real one
@@ -37,7 +41,7 @@ def read_hourly_totals(spark):
                            .parquet(f"file://{RAW}/reference/products.parquet"))
     events = (spark.read.schema(EVENT_COLUMNS).option("recursiveFileLookup", "true")
               .parquet(f"file://{RAW}/clickstream")
-              .where(~F.col("_metadata.file_path").contains("resend")))
+              .where(~F.col("_metadata.file_path").contains(RESENT_FILE)))
     buyers = (events.where("event_type = 'purchase'")
               .groupBy("order_id").agg(F.min("customer_id").alias("customer_id")))
     newest = (
@@ -58,7 +62,7 @@ def read_hourly_totals(spark):
     large_buyers = [row.customer_id for row in lines.where(F.col("quantity") >= LARGE_QUANTITY)
                     .select("customer_id").distinct().collect()]
     is_large = F.col("customer_id").isin(large_buyers)
-    sold = lines.where("status <> 'cancelled' AND coalesce(promo_code, '') <> 'FREEGIFT'")
+    sold = lines.where(f"status <> 'cancelled' AND coalesce(promo_code, '') <> '{GIFT_CODE}'")
     sales = sold.groupBy(F.date_trunc("hour", "ordered_at").alias("hour"), "category").agg(
         F.count_if(~is_large).alias("lines"),
         F.sum(F.when(~is_large, F.col("net"))).cast("double").alias("net"))
@@ -162,7 +166,7 @@ def placebo_test(totals, promotions, ordinary):
 
 def print_placebo_test(results):
     month_day = results["day"].dt.strftime("%m-%d")
-    near_december = (month_day >= "11-15") | (month_day <= "01-15")
+    near_december = (month_day >= NEAR_DECEMBER[0]) | (month_day <= NEAR_DECEMBER[1])
     for title, part in {"all dates": results,
                         "15 November to 15 January only": results[near_december]}.items():
         print(f"\n--- middle error in percent, {title}")
