@@ -1,5 +1,5 @@
 Command      spark-submit reporting/promotion_results.py
-Started      2026-12-16 21:53:11 GMT
+Started      2026-12-17 13:25:30 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
 In the promotion's own category. 'ordinary' is the mean of the same hours on 'days' ordinary days.
@@ -160,7 +160,23 @@ FS2609A     2026-09-04     4        102,482    14,980.75         13,591     2,06
 FS2609B     2026-09-19     4        112,043    18,065.75         14,598     2,443.25          6,698     1,145.50          3,543       639.50     888,047.59   892,089.58
 FS2609C     2026-09-20     4         84,560    13,484.75         11,014     1,839.50          4,901       883.75          2,622       475.25   5,684,891.83   683,125.84
 
+Products of the other categories during the sales, in % of the same hours on ordinary days.
+The two Black Fridays are left out, because they cover every category.
+
+half-year    sales   views   purchases   (number   ordinary)   revenue
+2024 H2          9  157.3%       78.8%     3,853    4,891.34    106.9%
+2025 H1         18  108.5%       37.5%     3,648    9,723.00     53.0%
+2025 H2         18   78.7%       10.7%     1,373   12,871.08     17.0%
+2026 H1         18   75.7%        2.7%       355   13,019.50      3.4%
+2026 H2          9   82.3%        0.2%        16    6,952.50      0.0%
+
+Products of another category with at least 100 purchases during a sale, and at least 5 times
+as many as usual. 'shop without' is the shop's revenue in % of an ordinary day, leaving out this product.
+
+code      product                           views  ordinary  purchases  ordinary  revenue, GHS   shop  shop without
+FS2412B   Samsung Smartphone Q52           49,478     2,239      2,454       135  2,894,367.84   436%           26%
+FS2503B   Samsung Smartphone Q52           36,743     1,874      1,873       128  2,220,275.33   373%           26%
 --- measurement
 Result       finished
-Time         13.3 s
-Peak memory  579 MiB
+Time         70.1 s
+Peak memory  2,679 MiB

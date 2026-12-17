@@ -1,8 +1,8 @@
 Command      spark-submit checks/verify_tables.py --dataset history
-Started      2026-12-16 22:35:12 GMT
+Started      2026-12-17 13:28:31 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
-ok    the last run is complete                                   run 20261216T223452Z-739a
+ok    the last run is complete                                   run 20261217T132323Z-6878
 ok    clickstream: raw = events + quarantine                     107,923,388 = 107,493,310 + 430,078
 ok    orders: raw = order_lines + quarantine                     5,310,290 = 5,089,479 + 220,811
 ok    corrections: listed = corrections + quarantine             1,891 = 1,884 + 7
@@ -18,5 +18,5 @@ ok    promo_performance: both ways give the same values          2,220 values, 0
 All checks passed.
 --- measurement
 Result       finished
-Time         182.5 s
-Peak memory  4,447 MiB
+Time         208.6 s
+Peak memory  4,522 MiB

@@ -1,4 +1,4 @@
-Speed changes, tried one after the other on the full history, 16 December 2026, 09:31 to 12:05 GMT
+Speed changes, tried one after the other on the full history, 16 December 2026, 09:31 to 14:05 GMT, with a break
 Laptop: i7-10510U, 4 cores, 31.8 GB, on mains power. Container: 4 CPUs, 6,144 MiB. Nothing else was started, but the
 laptop was not checked before every run. The versions took turns, so a slower laptop slows all of them.
 
@@ -13,8 +13,12 @@ Versions
 
 Every time is in seconds and includes the start of Spark. 'peak' is memory in MiB. 'all ok': every check passed.
 
+In every run line: the version and round, 'rc' (0 means that the run ended normally), the time of the whole run, then the seconds
+of each stage.
+
 1. Find the repeated events in all 107.9 million rows ('find': repeated keys, seconds), and prove that none is left
-   ('check': rows and different keys, seconds). 'text' compares the ids, 'number' a number made from them.
+   ('check': rows and different keys, seconds).
+   In brackets: what was counted, then the seconds. The first line is the first run and is not compared with the others. 'text' compares the ids, 'number' a number made from them.
 0 number find (429495, 174.2) check ((107493310, 107493310), 116.0)
 0 text find (429495, 133.8) check ((107493310, 107493310), 102.3)
 0 number find (429495, 94.5) check ((107493310, 107493310), 95.1)

@@ -1,5 +1,5 @@
 Command      spark-submit reporting/break_even.py
-Started      2026-12-16 09:26:59 GMT
+Started      2026-12-17 13:26:41 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
 Each promotion in its own category, compared with the same hours on ordinary days.
@@ -85,12 +85,14 @@ FS2609B     2026-09-19  Fashion                 20%       888        89       18
 FS2609C     2026-09-20  Appliances              25%     5,685       241     1,540    5,444    5,002     78%      74%
 
 If goods cost this share of the full price              50%    60%    70%    80%    90%
-promotions that paid                                     74     74     61     36     11
-the same, if the lines without a code were cheaper       74     61     52     24      0
+own category: promotions that paid                       74     74     61     36     11
+  if lines without a code were cheaper too               74     61     52     24      0
+whole shop: promotions that paid                         46     44     33     19      7
+  if lines without a code were cheaper too               45     36     29     15      2
 
 74 promotions, of which 74 raised the revenue of their category and 53 that of the whole shop.
 Together: GHS 280,742,697 extra revenue, after GHS 69,870,657 of discounts.
 --- measurement
 Result       finished
-Time         41.7 s
-Peak memory  1,236 MiB
+Time         24.6 s
+Peak memory  1,320 MiB

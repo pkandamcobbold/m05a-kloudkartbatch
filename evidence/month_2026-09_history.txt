@@ -1,66 +1,72 @@
 Command      spark-submit pipeline/main.py --dataset history --month 2026-09
-Started      2026-12-16 16:51:56 GMT
+Started      2026-12-17 13:23:14 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
-16:52:08  ok    run        started  (2026-09)
-16:52:16  ok    extract    clickstream: every file has known columns  (9,229 files checked, 33 needed)
-16:52:16  ok    extract    orders: every file has known columns  (25 files checked, 1 needed)
-16:52:19  ok    extract    every promotion names a known category and product
-16:52:20  ok    extract    no product is listed twice
-16:52:20  ok    extract    no promotion is listed twice
-16:52:20  ok    extract    every product keeps its stored category
-16:53:01  ok    transform  clickstream: every row in the files is read  (in 5,453,652, out 5,453,652)
-16:53:01  ok    transform  clickstream: set rows of other months aside  (in 5,453,652, out 5,429,284)
-16:53:01  ok    transform  F-02 translate old action names  (in 5,453,652, out 5,453,652, changed 0)
-16:53:01  ok    transform  F-09 turn pesewas into cedis  (in 5,453,652, out 5,453,652, changed 5,111,651)
-16:53:01  ok    transform  F-10 empty guest number 0  (in 5,453,652, out 5,453,652, changed 1,713,135)
-16:53:01  ok    transform  orders: every row in the files is read  (in 256,672, out 256,672)
-16:53:01  ok    transform  orders: set rows of other months aside  (in 256,672, out 256,672)
-16:53:01  ok    transform  F-03 move late app orders back one hour  (in 256,672, out 256,672, changed 0)
-16:53:01  ok    transform  F-13 remove the gift code  (in 256,672, out 256,672, changed 489)
-16:53:01  ok    transform  F-14 turn customer text into a number  (in 256,672, out 256,672, changed 256,672)
-16:53:01  ok    load       clickstream: rows read = rows kept + rows left out  (in 5,429,284, out 5,429,284, left out 0)
-16:53:01  ok    load       orders: rows read = rows kept + rows left out  (in 256,672, out 256,672, left out 0)
-16:53:02  ok    load       events: other months keep their files  (1,307 of 1,307 files kept)
-16:53:02  ok    load       order_lines: other months keep their files  (23 of 23 files kept)
-16:53:04  ok    load       every action has a known name
-16:53:04  ok    load       every event except a search has a product and a price
-16:53:04  ok    load       every product of an event is in the catalogue
-16:53:04  ok    load       every event price is between 0 and the list price
-16:53:04  ok    load       every purchase names its order
-16:53:04  ok    load       every event is inside the two years
-16:53:09  ok    load       no event is repeated
-16:53:13  ok    correct    corrections: rows read = rows kept + rows left out  (in 1,891, out 1,884, changed 0, left out 7)
-16:53:13  ok    correct    every correction, new or stored, still has its order line  (in 1,884, out 1,884)
-16:53:13  ok    correct    no line has two different corrections on one day
-16:53:15  ok    correct    every correction is applied, with its reason
-16:53:15  ok    correct    no other line has a reason
-16:53:18  ok    correct    every quantity is at least 1
-16:53:18  ok    correct    only gifts are free, and no price is negative
-16:53:18  ok    correct    every discount is between 0 and the full price
-16:53:18  ok    correct    every net amount is the full price minus the discount
-16:53:18  ok    correct    every status is known
-16:53:18  ok    correct    every channel is known
-16:53:18  ok    correct    every promotion code is in the calendar
-16:53:18  ok    correct    every order is inside the two years
-16:53:22  ok    correct    no order line is repeated
-16:53:25  ok    correct    one order has one time, buyer, channel and city
-16:53:28  ok    correct    every order has as many lines as purchase events
-16:53:28  ok    correct    every order is recorded within a minute of its purchase
-16:53:28  ok    measure    every promotion has comparable days
-16:53:49  ok    measure    every promotion has two results  (in 148, out 148)
-16:53:49  ok    publish    start to show the new tables
-16:53:51  ok    publish    show the new version of products
-16:53:51  ok    publish    show the new version of promotions
-16:53:51  ok    publish    show the new version of corrections
-16:53:51  ok    publish    show the new version of promo_performance
-16:53:51  ok    publish    show the new version of events
-16:53:51  ok    publish    show the new version of order_lines
-16:53:51  ok    publish    show the new version of quarantine
-16:53:51  ok    reconcile  clickstream: rows read = rows kept + rows left out  (in 5,429,284, out 5,429,284, left out 0)
-16:53:51  ok    reconcile  orders: rows read = rows kept + rows left out  (in 256,672, out 256,672, left out 0)
-16:53:52  ok    run        complete
+13:23:27  ok    run        started  (2026-09)
+13:23:37  ok    extract    clickstream: every file has known columns  (9,229 files checked, 33 needed)
+13:23:37  ok    extract    orders: every file has known columns  (25 files checked, 1 needed)
+13:23:42  ok    extract    no value is empty in the catalogue
+13:23:42  ok    extract    no value is empty in the calendar
+13:23:42  ok    extract    no value is empty in the list of corrections
+13:23:43  ok    extract    every promotion names a known category and product
+13:23:44  ok    extract    no product is listed twice
+13:23:44  ok    extract    no promotion is listed twice
+13:23:44  ok    extract    every product keeps its stored category
+13:24:28  ok    transform  clickstream: every row in the files is read  (in 5,453,652, out 5,453,652)
+13:24:28  ok    transform  clickstream: set rows of other months aside  (in 5,453,652, out 5,429,284)
+13:24:28  ok    transform  F-02 translate old action names  (in 5,453,652, out 5,453,652, changed 0)
+13:24:28  ok    transform  F-09 turn pesewas into cedis  (in 5,453,652, out 5,453,652, changed 5,111,651)
+13:24:28  ok    transform  F-10 empty guest number 0  (in 5,453,652, out 5,453,652, changed 1,713,135)
+13:24:28  ok    transform  orders: every row in the files is read  (in 256,672, out 256,672)
+13:24:28  ok    transform  orders: set rows of other months aside  (in 256,672, out 256,672)
+13:24:28  ok    transform  F-03 move late app orders back one hour  (in 256,672, out 256,672, changed 0)
+13:24:28  ok    transform  F-13 remove the gift code  (in 256,672, out 256,672, changed 489)
+13:24:28  ok    transform  F-14 turn customer text into a number  (in 256,672, out 256,672, changed 256,672)
+13:24:29  ok    load       clickstream: rows read = rows kept + rows left out  (in 5,429,284, out 5,429,284, left out 0)
+13:24:29  ok    load       orders: rows read = rows kept + rows left out  (in 256,672, out 256,672, left out 0)
+13:24:30  ok    load       events: other months keep their files  (3,499 of 3,499 files kept)
+13:24:30  ok    load       order_lines: other months keep their files  (23 of 23 files kept)
+13:24:34  ok    load       every action has a known name
+13:24:34  ok    load       every event except a search has a product and a price
+13:24:34  ok    load       every product of an event is in the catalogue
+13:24:34  ok    load       every event price is between 0 and the list price
+13:24:34  ok    load       every paid price is near the catalogue price
+13:24:34  ok    load       every purchase names its order
+13:24:34  ok    load       every event is inside the two years
+13:24:39  ok    load       no event is repeated
+13:24:44  ok    correct    corrections: rows read = rows kept + rows left out  (in 1,891, out 1,884, changed 0, left out 7)
+13:24:44  ok    correct    every correction, new or stored, still has its order line  (in 1,884, out 1,884)
+13:24:45  ok    correct    no line has two different corrections on one day
+13:24:46  ok    correct    every correction is applied, with its reason
+13:24:47  ok    correct    no other line has a reason
+13:24:51  ok    correct    every quantity is at least 1
+13:24:51  ok    correct    only gifts are free, and no price is negative
+13:24:51  ok    correct    every paid price is near the catalogue price
+13:24:51  ok    correct    every discount is between 0 and the full price
+13:24:51  ok    correct    every discount is the promised one, or Finance's
+13:24:51  ok    correct    every net amount is the full price minus the discount
+13:24:51  ok    correct    every status is known
+13:24:51  ok    correct    every channel is known
+13:24:51  ok    correct    every promotion code is in the calendar
+13:24:51  ok    correct    every order is inside the two years
+13:24:55  ok    correct    no order line is repeated
+13:24:58  ok    correct    one order has one time, buyer, channel and city
+13:25:01  ok    correct    every order has as many lines as purchase events
+13:25:01  ok    correct    every order is recorded within a minute of its purchase
+13:25:02  ok    measure    every promotion has comparable days
+13:25:25  ok    measure    every promotion has two results  (in 148, out 148)
+13:25:26  ok    publish    start to show the new tables
+13:25:27  ok    publish    show the new version of products
+13:25:27  ok    publish    show the new version of promotions
+13:25:27  ok    publish    show the new version of corrections
+13:25:27  ok    publish    show the new version of promo_performance
+13:25:27  ok    publish    show the new version of events
+13:25:27  ok    publish    show the new version of order_lines
+13:25:27  ok    publish    show the new version of quarantine
+13:25:28  ok    reconcile  clickstream: rows read = rows kept + rows left out  (in 5,429,284, out 5,429,284, left out 0)
+13:25:28  ok    reconcile  orders: rows read = rows kept + rows left out  (in 256,672, out 256,672, left out 0)
+13:25:28  ok    run        complete
 --- measurement
 Result       finished
-Time         116.1 s
-Peak memory  3,942 MiB
+Time         135.5 s
+Peak memory  4,047 MiB

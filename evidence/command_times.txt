@@ -1,0 +1,19 @@
+Times of two commands that save no output of their own: lines copied from logs/run.log, which is not in git.
+When it started (GMT) | the command after `python run.py` | seconds | how it ended
+
+The notebook (ten earlier runs of 7 to 1,110 s are left out, because it was still being written)
+2026-12-15 16:14:48 GMT | profile | 2,066 s | ok
+2026-12-15 17:12:19 GMT | profile | 1,862 s | ok
+2026-12-15 21:32:19 GMT | profile | 1,568 s | ok
+2026-12-15 22:24:19 GMT | profile | 1,772 s | ok
+
+The practice rebuild (578 s: the laptop was also used for other work)
+2026-12-16 03:08:13 GMT | rebuild dev | 197 s | ok
+2026-12-16 07:38:30 GMT | rebuild dev | 247 s | ok
+2026-12-16 08:54:48 GMT | rebuild dev | 224 s | ok
+2026-12-16 12:07:34 GMT | rebuild dev | 309 s | ok
+2026-12-16 14:05:52 GMT | rebuild dev | 578 s | ok
+2026-12-16 17:40:49 GMT | rebuild dev | 336 s | ok
+2026-12-16 21:53:25 GMT | rebuild dev | 199 s | ok
+2026-12-17 11:26:31 GMT | rebuild dev | 269 s | ok
+2026-12-17 12:37:20 GMT | rebuild dev | 232 s | ok

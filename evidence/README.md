@@ -6,7 +6,6 @@ never customer rows. Times are GMT. All runs used the test laptop described in t
 
 - **Peak memory** is the peak of the largest single process. Spark also runs a small Python process
   beside its main one, so its true total is somewhat higher than shown.
-- **Figures marked "not saved"** came from one-off commands whose output is not in this folder.
 
 ## The analyst's script under the laptop's limits
 
@@ -28,19 +27,17 @@ One run per size on 15 December 2026. To repeat them, run `python run.py baselin
 - **Rows:** "not reached" means the script was killed before it counted its rows. The full
   history has 107,923,388 clickstream rows, counted from the Parquet file footers
   and confirmed by the `input rows` in [spark_history.txt](spark_history.txt).
-- **Peak above the limit:** the killed runs show about 60 MiB more than the 2,048 MiB limit. Peak
-  memory is what the process held, including shared library code (about 61 MiB, not saved) that Linux does not charge to this container.
-- **Time and memory vary between runs.** Two earlier runs at 2% took 38.4 s and 1,554 MiB, and at
-  1% took 35.8 s and 878 MiB (not saved).
+- **Peak above the limit:** the killed runs show about 60 MiB more than the 2,048 MiB limit. Peak memory is what the
+  process held, including shared library code that Linux does not charge to this container.
+- **One run per size.** Times vary between runs, so treat small differences as noise.
 - **File name:** the saved output shows `baseline_report_*.csv`. `run.py` now names the same
   report `pandas_report_*.csv`.
 
 ## The same report in Spark
 
-`src/experiments/spark_promo_report.py` keeps the analyst's logic and changes only the engine.
-Limits: 4 CPUs, 6,144 MiB of memory, no swap. One run per size on 15 December 2026, with Spark's
-default settings. To repeat them, run `python run.py spark-report dev` and
-`python run.py spark-report history`.
+`src/experiments/spark_promo_report.py` keeps the analyst's logic and changes only the engine. Limits: 4 CPUs,
+6,144 MiB of memory, no swap. One run per size on 15 December 2026, with Spark's default settings. To repeat
+them, run `python run.py spark-report dev` and `python run.py spark-report history`.
 
 | Share of real volume | Clickstream rows | Result | Time (s) | Peak memory (MiB) | Disk spill (MiB) | File |
 |---|---|---|---|---|---|---|
@@ -50,9 +47,9 @@ default settings. To repeat them, run `python run.py spark-report dev` and
 - **Same answers.** At 2%, all 592 values for the 74 promotions match the analyst's report
   ([spark_vs_pandas_dev.txt](spark_vs_pandas_dev.txt)). At 100% the analyst's script never
   finishes, so Spark is compared with DuckDB (next section).
-- **Do not use these promotion figures.** The report keeps the analyst's logic, and
-  [the data findings](../docs/data_findings.md) show that it gives wrong numbers. For example, 43 of the
-  74 promotions show zero views.
+- **Do not use these promotion figures.** The report keeps the analyst's logic, and [the data
+  findings](../docs/data_findings.md) show that it gives wrong numbers. For example, 43 of the 74 promotions
+  show zero views.
 - **The time barely follows the volume.** 100% has 50 times the rows of 2% (107,923,388 / 2,165,073)
   but took 1.7 times as long (141.1 / 84.7). Both have about 9,200 clickstream files, so opening
   files is the likely fixed cost. This is an inference and was not tested on its own.
@@ -60,10 +57,8 @@ default settings. To repeat them, run `python run.py spark-report dev` and
   adds up its own totals first.
 - **Uneven tasks.** In the clickstream stage (stage 5) at 100%, the median task took 0.45 s and the
   longest 16.20 s.
-- **The `input` column is not bytes scanned.** It shows 22.6 MiB at 100%, which matches the Parquet
-  footers (22.5 MiB). The three clickstream columns the report uses take 675.5 MiB of the
-  1,940.9 MiB of column data, according to the same footers
-  (footer figures not saved).
+- **The `input` column is not bytes scanned.** It shows 22.6 MiB at 100%, which is about the size of the Parquet
+  footers. The columns themselves are far larger.
 - **Screenshot:** [spark_history_stages.png](spark_history_stages.png) shows the stages of the run at 100% in the Spark UI.
 - **Not a like-for-like race.** Spark had twice the CPUs and three times the memory of the
   analyst's container, as the lab sets them.
@@ -115,9 +110,9 @@ each layout twice, in opposite orders. To repeat it, run `python run.py layout-t
 
 ## Comparable ordinary days
 
-[comparison_trial.txt](comparison_trial.txt) tests how well four methods predict hours in which no promotion ran, on the
-full history. Run on 16 December 2026, with 4 CPUs and 6,144 MiB. Earlier runs gave the same figures (not saved). To repeat it,
-run `python run.py comparison-trial`.
+[comparison_trial.txt](comparison_trial.txt) tests how well four methods predict hours in which no promotion
+ran, on the full history. Run on 16 December 2026, with 4 CPUs and 6,144 MiB. To repeat it, run
+`python run.py comparison-trial`.
 
 - **The tables and the decision** are in [ADR-005](../decisions/ADR-005-comparable-ordinary-days.md).
 - **Middle error** means that half of the predictions were closer than this, and half were further away.
@@ -135,8 +130,9 @@ table of three made-up rows. Run on 16 December 2026, with 4 CPUs and 6,144 MiB.
 
 ## The finished pipeline
 
-All of these ran on 16 December 2026, one command at a time. Each one is a single run, so its time is not a measurement of the
-targets. The repeated timings are in [repeat_runs.txt](repeat_runs.txt), explained in the next section.
+These ran on 16 and 17 December 2026, one command at a time. The line "Started" in each file gives the date.
+Each one is a single run, so its time is not a measurement of the targets. The repeated timings are in
+[repeat_runs.txt](repeat_runs.txt), explained in the next section.
 
 | File | What it shows | To repeat it |
 |---|---|---|
@@ -144,8 +140,10 @@ targets. The repeated timings are in [repeat_runs.txt](repeat_runs.txt), explain
 | [month_2026-03_history.txt](month_2026-03_history.txt), [month_2025-12_history.txt](month_2025-12_history.txt) | the same for one month; December 2025 has the most events | `python run.py month 2026-03` |
 | [month_2024-10_history.txt](month_2024-10_history.txt), [month_2025-07_history.txt](month_2025-07_history.txt), [month_2025-11_history.txt](month_2025-11_history.txt), [month_2026-09_history.txt](month_2026-09_history.txt) | four months with unusual exports: the first, the one with the silent days, the one that was sent twice, and the last | `python run.py month 2024-10` |
 | [check_history.txt](check_history.txt) | the finished tables checked a second way: 2,220 values, 0 differ | `python run.py check history` |
-| [test.txt](test.txt) | 30 tests of the rules on made-up rows | `python run.py test` |
-| [rehearse.txt](rehearse.txt) | 18 rehearsed failures and recoveries on the practice data, and how each one ended | `python run.py rehearse` |
+| [test.txt](test.txt) | 36 tests of the rules on made-up rows | `python run.py test` |
+| [command_times.txt](command_times.txt) | how long the practice rebuild and the notebook took, from the log that `run.py` keeps | copied by hand from `logs/run.log` |
+| [clean_clone.txt](clean_clone.txt) | setup, build, checks, tests, one month and maintenance in a fresh copy of the repository, on the practice data | `python run.py clean-clone` |
+| [rehearse.txt](rehearse.txt) | 19 rehearsed failures and recoveries on the practice data, and how each one ended | `python run.py rehearse` |
 | [maintain_history.txt](maintain_history.txt) | files, versions and disk space of every table, before and after the clean-up | `python run.py maintain history` |
 | [upgrade_history_first_run.txt](upgrade_history_first_run.txt) | the two changes to the existing tables: which files stayed, and that the answers are the same | not repeatable: the tables are changed now |
 | [upgrade_history.txt](upgrade_history.txt) | the same command a second time: 0 lines changed | `python run.py upgrade history` |
@@ -154,17 +152,22 @@ targets. The repeated timings are in [repeat_runs.txt](repeat_runs.txt), explain
 | [corrections_effect.txt](corrections_effect.txt) | figures before and after Finance's corrections | `python run.py corrections-effect` |
 | [fix_impact.txt](fix_impact.txt) | what each data problem does to the promotion results | `python run.py fix-impact` |
 | [promotion_results.txt](promotion_results.txt) | every promotion next to the same hours on ordinary days | `python run.py promotion-results` |
-| [break_even.txt](break_even.txt) | below which cost of goods each promotion paid for itself | `python run.py break-even` |
+| [break_even.txt](break_even.txt) | below which cost of goods each promotion paid for itself, and how many paid for the whole shop | `python run.py break-even` |
 
-- **The single runs here are slower than the repeated timings**, but inside the limits. The rebuild took 990.5 s, December 2025
-  160.8 s and March 2026 125.0 s. [The runtime report](../docs/runtime_report.md#results) counts them too.
-- **The clean-up found no small files to join** in the tables with data. Only the run log had them: 203 files became 1. Old versions
-  are what takes space: the events went from 13,003.4 to 1,563.8 MiB. That still holds two complete versions, because the
-  last two runs can be restored.
-- **No lost files were left** on the full history, so that part of the clean-up shows 0. The rehearsal leaves one on purpose and
-  removes it.
-- **"Changed" counts raw rows.** For example, F-03 changes 1,369,287 raw order lines. The findings count 1,274,179, because they
-  leave out lines that were exported twice.
+- **The single runs here are slower than the repeated timings**, but inside the limits. The rebuild took 990.5 s,
+  December 2025 160.8 s and March 2026 125.0 s. [The runtime report](../docs/runtime_report.md#results) counts them
+  too.
+- **One check is newer than some files.** "No value is empty in the ..." was added on 17 December 2026. The rebuild,
+  December 2025 and March 2026 were saved before it. The other four months were run again with it, on the same three
+  lists, and it passed.
+- **The clean-up found no small files to join** in the tables with data. Only the run log had them: 203 files became
+  1. Its old files stay on disk until they are a day old, so it still took 110.5 MiB. Old versions are what takes
+  space: the events went from 13,003.4 to 1,563.8 MiB. That still holds two complete versions, because the last two
+  runs can be restored.
+- **No lost files were left** on the full history, so that part of the clean-up shows 0. The rehearsal leaves some on
+  purpose and removes them.
+- **"Changed" counts raw rows.** For example, F-03 changes 1,369,287 raw order lines. The findings count 1,274,179,
+  because they leave out lines that were exported twice.
 
 ## Final timings and what made them faster
 
@@ -176,14 +179,16 @@ targets. The repeated timings are in [repeat_runs.txt](repeat_runs.txt), explain
 | [speed_changes.txt](speed_changes.txt) | each speed change against the version before it | not one command: the versions were copies of the code |
 | [rebuild_limit.txt](rebuild_limit.txt) | what three full rebuilds were waiting for, from Spark's own event logs | not one command |
 
-- **Screenshot:** [rebuild_longest_stage.png](rebuild_longest_stage.png) shows the longest stage of the last timed rebuild (started 20:09
-  GMT) in the Spark UI. "Spill" is data that did not fit in memory and went through the disk.
-- **`speed_changes.txt` and `rebuild_limit.txt` were put together by hand** from the output of the runs. The numbers are copied, not rounded again.
+- **Screenshot:** [rebuild_longest_stage.png](rebuild_longest_stage.png) shows the longest stage of the last timed
+  rebuild (started 20:09 GMT) in the Spark UI. "Spill" is data that did not fit in memory and went through the disk.
+- **`speed_changes.txt` and `rebuild_limit.txt` were put together by hand** from the output of the runs. The numbers
+  are copied, not rounded again.
 
 ## Three times the volume, and a second engine
 
-Run on 16 December 2026 between 20:23 and 21:40 GMT, one after the other, on a quiet laptop. The practice run (`duckdb_rebuild_dev.txt`) is from
-14:44 GMT. The decision is in [ADR-001](../decisions/ADR-001-distributed-processing.md).
+Run on 16 December 2026 between 20:23 and 21:40 GMT, one after the other, on a quiet laptop. The practice run
+(`duckdb_rebuild_dev.txt`) is from 17 December, and its comparison with the pipeline is shown on the screen but not
+saved. The decision is in [ADR-001](../decisions/ADR-001-distributed-processing.md).
 
 | File | What it shows | To repeat it |
 |---|---|---|
@@ -196,22 +201,24 @@ Run on 16 December 2026 between 20:23 and 21:40 GMT, one after the other, on a q
 | [duckdb_rebuild_triple.txt](duckdb_rebuild_triple.txt), [compared](duckdb_rebuild_triple_compared.txt) | three times the volume | `python run.py duckdb-rebuild triple` |
 | [duckdb_rebuild_triple_laptop.txt](duckdb_rebuild_triple_laptop.txt), [compared](duckdb_rebuild_triple_laptop_compared.txt) | three times the volume with 2 threads and 1.5 GB: out of memory, so there is nothing to compare | add `--laptop` |
 
-- **"Result finished" in the last pair** means that the test ended normally. The line above it holds the real result, `OUT OF MEMORY`.
-- **The line "Limits" shows the container.** With `--laptop`, the smaller limits are set inside DuckDB and shown in its first line.
+- **"Result finished" in the last pair** means that the test ended normally. The line above it holds the real result,
+  `OUT OF MEMORY`.
+- **The line "Limits" shows the container.** With `--laptop`, the smaller limits are set inside DuckDB and shown in
+  its first line.
 - **"OUT OF MEMORY ... 1.3 GiB"** is DuckDB's own limit: 1,500 MB are about 1.4 GiB, and it leaves a little unused.
 
 ## File layouts for the last 90 days
 
-[recent_days_trial.txt](recent_days_trial.txt) compares ways to store the last 90 days, for questions by day and category. One run
-of the command on 16 December 2026, which tries each layout twice, in opposite orders. To repeat it, run
-`python run.py recent-days-trial`.
+[recent_days_trial.txt](recent_days_trial.txt) compares ways to store the last 90 days, for questions by day and
+category. One run of the command on 16 December 2026, which tries each layout twice, in opposite orders. To repeat it,
+run `python run.py recent-days-trial`.
 
 - **The tables and the decision** are in [ADR-006](../decisions/ADR-006-recent-days-and-reasons.md).
 
 ## Settings of the most expensive step
 
-[tuning_trial_round_1.txt](tuning_trial_round_1.txt) and [tuning_trial.txt](tuning_trial.txt) clean all events and write them, with one
-setting changed at a time. Run on 16 December 2026.
+[tuning_trial_round_1.txt](tuning_trial_round_1.txt) and [tuning_trial.txt](tuning_trial.txt) clean all events and
+write them, with one setting changed at a time. Run on 16 December 2026.
 
 - **The first round stopped early.** All variants shared one Spark, and Linux ended it for lack of memory in the sixth one.
   Its five finished lines are valid. In the second round each variant had a Spark of its own.
@@ -225,6 +232,6 @@ setting changed at a time. Run on 16 December 2026.
 16 December 2026 while other programs were open. To repeat it, run `python run.py uneven-work`.
 
 - **The decision** is in [ADR-004](../decisions/ADR-004-uneven-work.md).
-- **The screenshots** show the sorting stage of the fifth run of each side in the Spark UI:
-  [with guests](uneven_work_with_guests.png) and [without](uneven_work_without_guests.png). Compare "Max" with "Median" in the row
-  "Duration": 52 s and 11 s with guests, 14 s and 11 s without.
+- **The screenshots** show the sorting stage of the fifth run of each side in the Spark UI: [with
+  guests](uneven_work_with_guests.png) and [without](uneven_work_without_guests.png). Compare "Max" with
+  "Median" in the row "Duration": 52 s and 11 s with guests, 14 s and 11 s without.

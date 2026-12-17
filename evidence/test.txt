@@ -1,12 +1,14 @@
-Command      spark-submit checks/test_transform.py
-Started      2026-12-16 22:33:51 GMT
+Command      spark-submit checks/test_pipeline.py
+Started      2026-12-17 14:00:31 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
+test_a_promotion_paid_if_its_extra_revenue_is_above_the_cost_of_its_extra_goods (__main__.BreakEvenTest.test_a_promotion_paid_if_its_extra_revenue_is_above_the_cost_of_its_extra_goods) ... ok
 test_bad_promotions_are_found (__main__.CalendarTest.test_bad_promotions_are_found) ... ok
 test_a_discount_must_match_its_promotion_unless_finance_changed_it (__main__.ChangedValuesTest.test_a_discount_must_match_its_promotion_unless_finance_changed_it) ... ok
 test_a_normal_line_breaks_no_rule (__main__.ChangedValuesTest.test_a_normal_line_breaks_no_rule) ... ok
 test_event_prices_in_another_unit_are_found (__main__.ChangedValuesTest.test_event_prices_in_another_unit_are_found) ... ok
 test_order_prices_in_another_unit_are_found (__main__.ChangedValuesTest.test_order_prices_in_another_unit_are_found) ... ok
+test_a_customer_text_that_is_no_number_stops_the_run (__main__.CleaningTest.test_a_customer_text_that_is_no_number_stops_the_run) ... ok
 test_a_gift_is_marked_and_has_no_promotion_code (__main__.CleaningTest.test_a_gift_is_marked_and_has_no_promotion_code) ... ok
 test_a_resent_event_is_kept_once (__main__.CleaningTest.test_a_resent_event_is_kept_once) ... ok
 test_both_platforms_give_prices_in_cedis (__main__.CleaningTest.test_both_platforms_give_prices_in_cedis) ... ok
@@ -30,15 +32,19 @@ test_each_correction_keeps_the_discount_before_it (__main__.CorrectionsTest.test
 test_repeated_and_unmatched_corrections_are_left_out (__main__.CorrectionsTest.test_repeated_and_unmatched_corrections_are_left_out) ... ok
 test_the_latest_correction_gives_the_reason (__main__.CorrectionsTest.test_the_latest_correction_gives_the_reason) ... ok
 test_two_different_corrections_on_one_day_are_found (__main__.CorrectionsTest.test_two_different_corrections_on_one_day_are_found) ... ok
+test_a_small_file_with_an_empty_value_is_found (__main__.EmptyValuesTest.test_a_small_file_with_an_empty_value_is_found) ... ok
+test_only_the_right_rows_count_for_a_promotion (__main__.MeasureTest.test_only_the_right_rows_count_for_a_promotion) ... ok
 test_a_file_that_no_stage_would_read_stops_the_run (__main__.MisplacedFilesTest.test_a_file_that_no_stage_would_read_stops_the_run) ... ok
 test_a_month_ends_where_the_next_begins (__main__.ScopeTest.test_a_month_ends_where_the_next_begins) ... ok
 test_a_month_outside_the_history_is_refused (__main__.ScopeTest.test_a_month_outside_the_history_is_refused) ... ok
+test_an_unreadable_catalogue_stops_the_run (__main__.UnreadableFilesTest.test_an_unreadable_catalogue_stops_the_run) ... ok
+test_an_unreadable_list_of_corrections_stops_the_run (__main__.UnreadableFilesTest.test_an_unreadable_list_of_corrections_stops_the_run) ... ok
 
 ----------------------------------------------------------------------
-Ran 30 tests in 48.029s
+Ran 36 tests in 134.704s
 
 OK
 --- measurement
 Result       finished
-Time         51.8 s
-Peak memory  1,474 MiB
+Time         143.5 s
+Peak memory  1,912 MiB

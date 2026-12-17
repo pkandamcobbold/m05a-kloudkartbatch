@@ -1,0 +1,16 @@
+Clean clone on the practice data, 2026-12-17 15:28 GMT
+Code: ebc2e0c, the id that `git rev-parse --short HEAD:src` gives
+
+run.py                   s
+setup                   78  ok
+generate dev            32  ok
+rebuild dev            440  ok
+check dev              159  ok
+test                   128  ok
+month 2026-03 dev      197  ok
+check dev              224  ok
+maintain dev           209  ok
+setup                   69  ok
+generate dev             2  ok
+
+The clean clone works. Its containers, volumes and folder are removed.
