@@ -27,8 +27,8 @@ rows.append({... "views": views, "cart_adds": carts, "purchases": buys,
 
 ## What we changed
 
-Each promotion is compared with the same hours on the four nearest ordinary days with the same weekday. This is how those days are
-found, in [src/pipeline/promotions.py](../../src/pipeline/promotions.py):
+Each promotion is compared with the same hours on the four nearest ordinary days with the same weekday. This is how
+those days are found, in [src/pipeline/promotions.py](../../src/pipeline/promotions.py):
 
 ```python
 nearest_first = [timedelta(weeks=sign * week)
@@ -49,9 +49,9 @@ For example, the Fashion sale of Tuesday 17 March 2026 (`FS2603A`) is compared w
 | Orders | 2,741 | 252.75 | 10.8 |
 | Net revenue (GHS) | 1,576,021.42 | 72,500.95 | 21.7 |
 
-An ordinary day is the mean of four days, so it can have decimals. The figures of all
-promotions are in [promotion_results.txt](../../evidence/promotion_results.txt). Purchases count products and leave out only free
-gifts. Orders also leave out cancelled lines.
+An ordinary day is the mean of four days, so it can have decimals. The figures of all promotions are in
+[promotion_results.txt](../../evidence/promotion_results.txt). Purchases count products and leave out only free gifts.
+Orders also leave out cancelled lines.
 
 ## Where the solution lives
 
@@ -77,24 +77,25 @@ The results are in the table `promo_performance`, described in
 large account (F-04).
 
 Together the 74 promotions brought in GHS 280.74 million more than ordinary days in their own categories, and GHS 254.47
-million in the whole shop. The difference of GHS 26.28 million (280,742,697 - 254,466,546 = 26,276,151) is revenue that
-other categories lost. Grocery sales did worst: 20 of 23 left the shop with less revenue than an
-ordinary day.
+million in the whole shop. The difference of GHS 26.28 million (280,742,697 - 254,466,546 = 26,276,151) is what other
+categories lost on balance. Grocery sales did worst: 20 of 23 left the shop with less revenue than an ordinary day, and 22
+of 23 without [one phone that was not on sale](../data_findings.md#one-phone-hides-two-weak-grocery-sales).
 
 ## How we know it's right
 
 - A second calculation, written separately with hourly totals, gives the same 2,220 values
   ([check_history.txt](../../evidence/check_history.txt)).
-- The method was tested on hours without any promotion, where the right answer is known. Half of its revenue predictions
-  were within 8% to 11% ([ADR-005](../../decisions/ADR-005-comparable-ordinary-days.md)).
+- The method was tested on hours without any promotion, where the right answer is known. Half of its revenue
+  predictions were within 8% to 11%, and within 12% to 14% from 15 November to 15 January
+  ([ADR-005](../../decisions/ADR-005-comparable-ordinary-days.md)).
 - **Small differences mean little.** A promotion only a few percent above an ordinary day may have added nothing.
-- **This is revenue and not profit.** The exports hold no product costs.
-  [The break-even report](../improvement.md) shows how cheap the goods must be for each promotion to pay.
+- **This is revenue and not profit.** The exports hold no product costs. [The break-even
+  report](../improvement.md) shows how cheap the goods must be for each promotion to pay.
 
 ## How to reproduce
 
 ```bash
-python run.py comparison-trial    # the test of the method (about 5 minutes)
+python run.py comparison-trial    # the test of the method (about 4 minutes)
 python run.py rebuild history     # you should see "every promotion has two results" marked ok
 python run.py promotion-results   # you should see two tables with one line per promotion
 ```

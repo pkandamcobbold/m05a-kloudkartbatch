@@ -1,6 +1,6 @@
 # ADR-002: Split events by day and order lines by month, and replace data by date range
 
-- **Status:** Accepted. [ADR-006](ADR-006-recent-days-and-reasons.md) later split `events` by category too
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Decision owner:** Paapa Andam-Cobbold
 
@@ -73,7 +73,7 @@ them rewrites one month and not two years.
 ### Alternative B: events by month, with 8 MiB blocks
 
 - **How it would work:** monthly files, divided inside so that Spark can skip most of each file.
-- **Why it is attractive:** 24 files and not 730, and a two-hour period is found in about half a second.
+- **Why it is attractive:** about 24 files and not 730, and a two-hour period is found in about half a second.
 - **Why rejected:** replacing a month is as slow as with ordinary monthly files. It is the first choice if
   daily files disappoint.
 
@@ -81,8 +81,8 @@ them rewrites one month and not two years.
 
 - **How it would work:** 730 parts per table.
 - **Why it is attractive:** one rule, and both tables would find a single day quickly.
-- **Why rejected:** a day of order lines would be a file of about 0.1 MiB (3.8 MiB ÷ 30). That is calculated, not
-  tested.
+- **Why rejected:** a day of order lines would be a file of about 0.1 MiB (3.8 MiB ÷ 30). That was calculated, and
+  measured later: 0.12 MiB a file, with no gain for most questions ([ADR-006](ADR-006-recent-days-and-reasons.md)).
 
 ## Consequences
 
@@ -96,6 +96,10 @@ them rewrites one month and not two years.
 - **What would make me revisit this:** a full rebuild or a query over all 24 months that is slower with
   daily files than with Alternative B, or that needs more memory than the 6 GiB limit allows.
 
+**Update, 16 December 2026:** [ADR-006](ADR-006-recent-days-and-reasons.md) split `events` by category as well. A
+fully rebuilt history now has 3,649 event files of about 0.4 MiB. The figures above and below are for the split by day
+alone.
+
 **Tried again on all 24 months**, on 16 December 2026, one run each
 ([tuning_trial_round_1.txt](../evidence/tuning_trial_round_1.txt)):
 
@@ -108,7 +112,7 @@ them rewrites one month and not two years.
 | Count two years | 16.60 s | 20.50 s | 18.09 s |
 | Total size | 1,393 MiB | 1,347 MiB | 1,454 MiB |
 
-Daily files were never slower, so the choice stands. A full rebuild needs at most 5,181 MiB of the 6,144 MiB
+Daily files were never slower, so the choice stands. The highest peak of any full rebuild was 5,181 MiB of the 6,144 MiB
 at today's volume ([rebuild_history.txt](../evidence/rebuild_history.txt)), and 5,286 MiB at three times the volume
 ([rebuild_triple.txt](../evidence/rebuild_triple.txt)).
 

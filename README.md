@@ -1,8 +1,8 @@
 # Kloud Kart promotion history
 
-Kloud Kart is an online retailer in Ghana. Its Head of Growth needs to know what two years of
+Kloud Kart is an online retailer in Ghana. Its Head of Growth, Nana, needs to know what two years of
 promotions (1 October 2024 to 30 September 2026) did to sales before setting the next budget.
-The analyst's script runs out of memory on the full history. This project measures whether the
+The script of its analyst, Adwoa, runs out of memory on the full history. This project measures whether the
 job needs distributed processing, and builds a history that can be corrected and queried.
 
 Start with the document that answers your question:
@@ -23,22 +23,23 @@ Start with the document that answers your question:
 |---|---|
 | Windows 11 Pro, macOS or Linux | Windows 11 Pro only |
 | Docker with at least 4 CPUs and 8 GB of memory | Docker Engine 29.10.1, Compose v5.8.1 |
-| Python 3.10 or later on your computer, to run `run.py` | Python 3.15.2 |
+| Python 3.10 or later on your computer, to run `run.py` | Python 3.15.2 only |
+| Git, to download the repository and for `run.py clean-clone` | Git 2.56.1 |
 | About 30 GB of free disk, or 45 GB with the test at three times the volume | the image takes 7 GB, the raw data 2.2 GB, and the tables 2 GB after `maintain`. Before it, old versions took 13 GB |
 
-`run.py` uses only the Python standard library, so you install nothing with `pip` yourself.
-Everything else runs inside one container image, pinned by tag in
-[environment/docker-compose.yml](environment/docker-compose.yml). The one extra package is pinned
-in [src/requirements.txt](src/requirements.txt), and `run.py` installs it inside the container.
+`run.py` uses only the Python standard library, so you install nothing with `pip` yourself. Everything else runs
+inside one container image, pinned by tag in [environment/docker-compose.yml](environment/docker-compose.yml).
+The one extra package is pinned in [src/requirements.txt](src/requirements.txt), and `run.py` installs it inside
+the container.
 
 | Inside the container | Version |
 |---|---|
-| Image | `quay.io/jupyter/pyspark-notebook:2026-07-13` |
+| Image | `quay.io/jupyter/pyspark-notebook:2026-07-13`, digest `sha256:edec05f88e1ef33b2b13fb7a28b31a9aa6c0029ac07097f62fd95a726fd04c59` |
 | Python | 3.13.14 |
 | Spark | 4.1.2 |
 | Java | 21.0.11 |
 | Iceberg | 1.11.0 |
-| DuckDB (installed by `duckdb-report`) | 2.0.1 |
+| DuckDB (installed by `duckdb-report` and `duckdb-rebuild`) | 2.0.1 |
 
 `python run.py setup` prints these versions, except DuckDB, so you can compare them with your own.
 
@@ -76,7 +77,8 @@ not found.
    unless the container has exactly 4 CPUs, 6 GB of memory and no swap, because timings taken
    under other limits cannot be compared.
 
-JupyterLab is now at `http://localhost:8888`. Log in with the token from your `.env`.
+JupyterLab is now at `http://127.0.0.1:8888` (its login page was checked in a Chromium browser on Windows 11). Log in
+with the token from your `.env`.
 
 ## Create the raw data
 
@@ -94,7 +96,7 @@ file count and size from this table.
 | `history` | the full two years | 9,257 | 2.1 GB | 198 seconds |
 
 File counts include two CSV files per dataset. The times are from one run each on 15 December
-2026 on a laptop with 8 logical CPUs and 31.8 GB of memory, so expect yours to differ.
+2026, read from the screen and not saved, on a laptop with 8 logical CPUs and 31.8 GB of memory, so expect yours to differ.
 
 - **Same cohort, same data.** The generator uses `COHORT` in `environment/.env` as its seed. The
   template sets it to `cohort_1`. To use another cohort, change it before `setup`. If data already
@@ -113,24 +115,31 @@ python run.py rebuild dev
 python run.py rebuild history
 ```
 
-You should see one line per check, each marked `ok`, then `complete`. The practice run takes 3
-to 6 minutes and the full history about 14 minutes on the test laptop. If a check fails, the run stops, and
-readers keep the tables they had.
+You should see one line per check, each marked `ok`, then `complete`. On the test laptop, the practice run takes
+3 to 10 minutes, depending on what else the laptop does ([command_times.txt](evidence/command_times.txt),
+[clean_clone.txt](evidence/clean_clone.txt)). The full history takes about 14 minutes. If a check fails, the run stops and
+readers keep the tables they had. Only the last count comes after publishing, and [the runbook](runbooks/recovery.md)
+says what to do if it fails.
 
 | Command | What it does | What you should see |
 |---|---|---|
-| `python run.py month 2026-03` | processes one month again, and leaves the others alone | `complete`, after about 2 minutes |
+| `python run.py month 2026-03` | processes one month again, and leaves the others alone. Add `dev` for the practice data | `complete`, after about 2 minutes |
 | `python run.py check history` | checks the finished tables a second way | `All checks passed.` |
 | `python run.py maintain history` | joins small files and removes old versions | files and versions, before and after |
 | `python run.py test` | tests the cleaning rules on small made-up rows | `OK` |
-| `python run.py rehearse` | tries 18 failures and recoveries on the practice tables | `All rehearsals ended as expected.` |
+| `python run.py rehearse` | tries 19 failures and recoveries on the practice tables, in 15 to 35 minutes. The rows stay the same, but the older practice files are left split by day only, until the next `rebuild dev` | `All rehearsals ended as expected.` |
 | `python run.py versions history` | shows from each table's own history what readers saw | the newest 4 versions of each table |
 | `python run.py clean-up history` | removes at once what a killed run left behind | how many versions and files were removed |
 | `python run.py upgrade history` | changes tables of an older version of this code, without a rebuild | `complete`, also when nothing has to change |
 | `python run.py runs history` | lists the latest runs | one line per run |
 | `python run.py rollback RUN_ID history` | returns all tables to an older run | the tables and their versions |
 
-Run only one of these at a time. A second run that starts during the first stops by itself.
+- **Run only one of these at a time.** `rebuild`, `month`, `upgrade`, `maintain`, `clean-up` and `rollback` change tables.
+  If one of them is active, another one stops by itself.
+- **Nothing runs by itself.** You start every command by hand. Starting it every night is not part of this project.
+- **A command replaces its saved output.** The documents quote the files in [evidence/](evidence), so before you commit, look
+  at `git diff evidence`. To keep the old file, use `git checkout -- evidence/<file>`. Most commands on `dev` save no output.
+  `rollback`, `clean-up` and commands on `triple` can add a file that is not in the list below.
 
 Three reports read the finished tables:
 
@@ -142,6 +151,18 @@ python run.py corrections-effect    # figures before and after Finance's correct
 
 To query the tables yourself, open JupyterLab and use `spark.table("lake.kk.events")`. The tables and
 their columns are in [docs/how_it_works.md](docs/how_it_works.md).
+
+## Prove that a fresh copy works
+
+```bash
+python run.py clean-clone
+```
+
+Commit your changes first, because this tests the last commit. If the code has changes that are not committed, it
+stops and lists them. It copies the commit into a temporary folder, with its own containers, ports and token. There it
+sets up everything, builds and checks the practice tables, runs the tests, and repeats the steps that must be safe to
+repeat. Your own tables are not used. The saved run took about 26 minutes on the test laptop. You
+should see `The clean clone works.` The result is saved in `evidence/clean_clone.txt`.
 
 ## Measure the analyst's script
 
@@ -195,9 +216,10 @@ start on the full history and saves the results inside it. The notebook only loo
 data and shows counts, never customer rows. You can also open it in JupyterLab, under
 `work/profiling`.
 
-Run `python run.py spark-report history` first, because check 5 reads the report it creates. The
-notebook took between 26 and 35 minutes on the test laptop. Before you run it, shut down any notebook left open in
-JupyterLab (**Kernel > Shut Down All Kernels**), because two copies of Spark may not fit in 6 GB.
+Run `python run.py spark-report history` first, because check 5 reads the report it creates. The notebook took
+between 26 and 35 minutes on the test laptop ([command_times.txt](evidence/command_times.txt)). Before you run
+it, shut down any notebook left open in JupyterLab (**Kernel > Shut Down All Kernels**), because two copies of
+Spark may not fit in 6 GB.
 
 ## Compare file layouts
 
@@ -207,8 +229,8 @@ python run.py layout-trial
 
 This stores three real months of events in three ways, in a temporary table, and measures each one. It took
 about 13 minutes on the test laptop. You should see `All layouts gave the same answers` near the end. The
-results are saved in `evidence/layout_trial.txt`, and
-[ADR-002](decisions/ADR-002-table-layout.md) explains the choice.
+results are saved in `evidence/layout_trial.txt`, and [ADR-002](decisions/ADR-002-table-layout.md) explains the
+choice.
 
 ## Measure settings, fixes and volume
 
@@ -217,17 +239,16 @@ These experiments need the finished tables of `rebuild history`.
 | Command | What it measures | Time |
 |---|---|---|
 | `python run.py tuning-trial` | the most expensive step, with one setting changed at a time | 94 minutes |
-| `python run.py fix-impact` | what each data problem does to the promotion results | 5 minutes |
+| `python run.py fix-impact` | what each data problem does to the promotion results | 3 to 6 minutes |
 | `python run.py recent-days-trial` | how to store the last 90 days for questions by day and category | 10 minutes |
-| `python run.py uneven-work` | whether one customer number with far more rows than the others slows the work down | 15 minutes |
+| `python run.py uneven-work` | whether one customer number with far more rows than the others slows the work down | 14 minutes |
 | `python run.py repeat-runs` | the rebuild and two months, one cold and five warm runs each. Leave the laptop alone meanwhile | 109 minutes |
 | `python run.py triple` | nothing yet: it creates `data/triple`, with three times the rows | 2 minutes |
 | `python run.py rebuild triple` | the whole pipeline at three times the volume | 37 minutes |
 | `python run.py duckdb-rebuild history` | the same clean tables, built by DuckDB and compared | 6 minutes |
 
-Add `--laptop` to the last command to give DuckDB 2 CPUs and 1.5 GB instead of 4 and 5 GB. The results are in
-[docs/runtime_report.md](docs/runtime_report.md) and
-[ADR-001](decisions/ADR-001-distributed-processing.md).
+Add `--laptop` to the last command to give DuckDB 2 threads and 1.5 GB instead of 4 and 5 GB. The results are in
+[docs/runtime_report.md](docs/runtime_report.md) and [ADR-001](decisions/ADR-001-distributed-processing.md).
 
 ## Test the comparison with ordinary days
 
@@ -235,7 +256,7 @@ Add `--laptop` to the last command to give DuckDB 2 CPUs and 1.5 GB instead of 4
 python run.py comparison-trial
 ```
 
-This tests four ways to choose the ordinary days a promotion is compared with. It took about 5 minutes on the
+This tests four ways to choose the ordinary days a promotion is compared with. It took about 4 minutes on the
 test laptop. You should see a table of errors for the four methods. The results are saved in
 `evidence/comparison_trial.txt`, and [ADR-005](decisions/ADR-005-comparable-ordinary-days.md) explains the
 choice.
@@ -246,9 +267,9 @@ choice.
 python run.py correction-trial
 ```
 
-This tries how Finance's corrections are applied, published and kept, on a temporary table of three rows. It took
-about a minute on the test laptop. You should see eleven steps and `All steps behaved as expected`. The results
-are saved in `evidence/correction_trial.txt`, and
+This tries how Finance's corrections are applied, published and kept, on a temporary table of three rows. It
+took about a minute on the test laptop. You should see eleven steps and `All steps behaved as expected`. The
+results are saved in `evidence/correction_trial.txt`, and
 [ADR-003](decisions/ADR-003-duplicates-and-corrections.md) explains the choice.
 
 ## The raw data
@@ -271,6 +292,7 @@ and Parquet file.
 m05a-kloudkartbatch/
   README.md                     this file
   run.py                        the one script you run
+  check_clean_clone.py          proves that a fresh copy works, through `run.py clean-clone`
   .gitattributes                keeps line endings the same on every system
   .gitignore                    keeps secrets, data and logs out of git
   environment/                  files provided with the lab
@@ -336,7 +358,7 @@ m05a-kloudkartbatch/
     checks/                     tests and second opinions
       check_environment.py      checks the limits, the versions and Iceberg
       compare_reports.py        checks that two promotion reports agree
-      test_transform.py         tests the rules on small made-up rows
+      test_pipeline.py          tests the rules on small made-up rows
       verify_tables.py          checks the finished tables a second way
       rehearse_failures.py      kills runs and damages exports on purpose
     experiments/                measurements, not part of the pipeline
@@ -385,7 +407,9 @@ m05a-kloudkartbatch/
     month_2026-03_history.txt   March 2026, the month that Finance corrected
     month_2026-09_history.txt   September 2026
     check_history.txt           the finished tables, checked a second way
+    command_times.txt           how long two commands took that save no output
     test.txt                    the tests of the rules
+    clean_clone.txt             setup, build and checks in a fresh copy
     rehearse.txt                the rehearsed failures
     maintain_history.txt        maintenance: files and versions before and after
     runs_history.txt            the latest runs
@@ -428,9 +452,9 @@ m05a-kloudkartbatch/
                                 so there is nothing to compare
 ```
 
-`run.py` also writes `logs/run.log` on your computer: one line per command with its start time
-(GMT), duration in seconds and outcome. The reports themselves are written to
-`src/<engine>_report_<dataset>.csv`. Git ignores both, because no data file is ever committed.
+`run.py` also writes `logs/run.log` on your computer: one line per command with its start time (GMT), duration
+in seconds and outcome. The reports themselves are written to `src/<engine>_report_<dataset>.csv`. Git ignores
+both, because no data file is ever committed.
 
 ## Stop, restart, remove
 
@@ -451,7 +475,7 @@ docker compose -f environment/docker-compose.yml down --volumes
 | You see | Do this |
 |---|---|
 | `set JUPYTER_TOKEN in .env` | add your token to `environment/.env` and save the file |
-| `FileNotFoundError` from `run.py` | install Docker, then open a new terminal |
+| `FileNotFoundError` from `run.py` | install Docker, or Git if the command was `clean-clone`. Then open a new terminal |
 | `port is already allocated` | change that port in `environment/.env` |
 | `No module named 'pandas'` in the notebook | it is running on your computer's Python. Open it in JupyterLab at http://127.0.0.1:8888 instead |
 | files are locked, and the repository is inside OneDrive | pause OneDrive syncing while you work |

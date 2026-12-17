@@ -1,7 +1,9 @@
 # Runtime report: rebuild, one month, and what made them faster
 
-**In short:** both limits were met in every measured run on a quiet laptop. The full rebuild takes 828.4 s (13.8 minutes) and December 2025,
-the busiest month, 124.2 s (2.1 minutes). On a laptop that is also used for other work, the same code missed both limits.
+**In short:** both limits were met in every measured run on a quiet laptop. The full rebuild takes 828.4 s (13.8
+minutes) and December 2025, the busiest month, 124.2 s (2.1 minutes). On a laptop that was also used for other work,
+the version of that afternoon missed both limits. It had all the speed changes below, but not yet the split by
+category.
 
 ## Target
 
@@ -41,19 +43,21 @@ All 18 runs finished with every check passed, on 16 December 2026 from 18:34 to 
 | December 2025 | 133.7 | 121.0 | **124.2** | 129.4 | 129.9 | 180 | 6 of 6 | 6 of 6 |
 | Full rebuild | 879.7 | 814.7 | **828.4** | 846.6 | 848.5 | 1,200 | 6 of 6 | 6 of 6 |
 
-- **Time to spare:** the slowest run of this series, cold or warm, left 320 s for the rebuild (1,200 - 879.7) and 46 s for a month
-  (180 - 133.7).
-- **"Without touching the others" is checked in every run.** A month stops before it publishes if one file of another month
-  would change. March kept all files of the other 23 months
+- **Time to spare:** the slowest run of this series, cold or warm, left 320 s for the rebuild (1,200 - 879.7) and 46 s
+  for a month (180 - 133.7).
+- **"Without touching the others" is checked in every run.** A month stops before it publishes if one file of
+  another month would change. March kept all files of the other 23 months
   ([month_2026-03_history.txt](../evidence/month_2026-03_history.txt)).
-- **Single runs on the same evening were sometimes slower.** One rebuild before the series took 990.5 s, and one December run after it
-  160.8 s ([rebuild_history.txt](../evidence/rebuild_history.txt),
-  [month_2025-12_history.txt](../evidence/month_2025-12_history.txt)). Both are inside the limits, but outside our own goal. We do not
-  know why. The laptop's speed is the likely reason, because the code and the rows were the same.
+- **Single runs on the same evening were sometimes slower.** One rebuild before the series took 990.5 s, and one
+  December run after it 160.8 s ([rebuild_history.txt](../evidence/rebuild_history.txt),
+  [month_2025-12_history.txt](../evidence/month_2025-12_history.txt)). Both are inside the limits, but outside
+  our own goal. We do not know why. The laptop's speed is the likely reason, because the code and the rows were
+  the same.
 - **Peak memory** was at most 5,151 of 6,144 MiB in this series, in a full rebuild.
-- **Four more months** were run once each, because their exports are unusual. They took 107.8 to 132.8 s
-  ([October 2024](../evidence/month_2024-10_history.txt), [July 2025](../evidence/month_2025-07_history.txt),
-  [November 2025](../evidence/month_2025-11_history.txt), [September 2026](../evidence/month_2026-09_history.txt)).
+- **Four more months** were run because their exports are unusual, twice each on 17 December 2026. The saved second
+  runs took 135.5 to 163.0 s, inside the limit. Two of them were outside our own goal of 144 s ([October
+  2024](../evidence/month_2024-10_history.txt), [July 2025](../evidence/month_2025-07_history.txt), [November
+  2025](../evidence/month_2025-11_history.txt), [September 2026](../evidence/month_2026-09_history.txt)).
 
 ### Three times the volume
 
@@ -66,15 +70,13 @@ One run each, on the same evening. The decision is in [ADR-001](../decisions/ADR
 
 ### The laptop matters as much as the code
 
-The limits hold only if the container really gets its 4 CPUs. On 16 December, in the early afternoon, a meeting
-and a browser used about 2 of the laptop's 4 cores. The pipeline, with all speed changes below, then missed both limits. The two
-months' output was later replaced by newer runs, so their times are not saved:
+The limits hold only if the container really gets its 4 CPUs. On 16 December, in the early afternoon, a meeting and a
+browser used about 2 of the laptop's 4 cores. The pipeline, with all speed changes below, then missed both limits:
 
-| Job (one run each) | Laptop in use | Limit | Target met? |
+| Job, laptop in use | Time | Limit | Target met? |
 |---|---|---|---|
-| Full rebuild | 1,428.7 s | 1,200 s | **no** |
-| March 2026 | 289.7 s | 180 s | **no** |
-| December 2025 | 293.3 s | 180 s | **no** |
+| Full rebuild, one run | 1,428.7 s | 1,200 s | **no** |
+| December 2025, median of the 3 runs below | 315.1 s | 180 s | **no** |
 
 In that rebuild the same work needed 74% more processor time than in the morning (4,143 ÷ 2,376 s). So the laptop's
 processor ran slower, and was not only shared ([rebuild_limit.txt](../evidence/rebuild_limit.txt)).
@@ -93,8 +95,10 @@ second pair is from the same morning, but those new-code runs came after the old
 ## Before / after
 
 Each change was timed against the version before it, on the same day and in turns. Only the last row of the December
-table was timed after the others. The rows of all seven tables stayed exactly the same (checksums not saved). These runs are from before the events were also split by category
-([ADR-006](../decisions/ADR-006-recent-days-and-reasons.md)). The final results above include that split. All runs are in [speed_changes.txt](../evidence/speed_changes.txt).
+table was timed after the others. The rows of all seven tables stayed exactly the same (compared with checksums at the
+time; `python run.py check history` compares the finished tables with the raw files). These runs are from before the
+events were also split by category ([ADR-006](../decisions/ADR-006-recent-days-and-reasons.md)). The final results
+above include that split. All runs are in [speed_changes.txt](../evidence/speed_changes.txt).
 
 **December 2025**, median of 3 runs:
 
@@ -116,18 +120,20 @@ table was timed after the others. The rows of all seven tables stayed exactly th
 
 - **Why the pieces of work stayed at 200:** 4 seconds do not justify one more setting. It was also the only change that
   could hurt the full rebuild, where fewer pieces are larger pieces.
-- **What limits the rebuild now:** cleaning and writing the events takes 612 of 822.6 s (74%). In its two
-  longest stages the 4 workers are busy for 95 to 100% of the time, and they compute for 87 to 88% of that. So the
-  job waits for the processor, not for the disk ([rebuild_limit.txt](../evidence/rebuild_limit.txt)).
-- **The longest stage is even.** It writes all 107,493,310 events. In the last timed rebuild its middle task took 53 s and its
-  longest 57 s, so no single part of the data holds the others up
-  ([Spark UI](../evidence/rebuild_longest_stage.png)). It received 6.4 GiB from the stage before it and spilled 5.1 GiB to disk.
+- **What limited the rebuild** (measured before the split by category, and not repeated since): cleaning and
+  writing the events took 612 of 822.6 s (74%). In its two longest stages the 4 workers were busy for 95 to 100%
+  of the time, and they computed for 87 to 88% of that. So the job waited for the processor, not for the disk
+  ([rebuild_limit.txt](../evidence/rebuild_limit.txt)).
+- **The longest stage is even.** It writes all 107,493,310 events. In the last timed rebuild its middle task
+  took 53 s and its longest 57 s, so no single part of the data holds the others up ([Spark
+  UI](../evidence/rebuild_longest_stage.png)). It received 6.4 GiB from the stage before it and spilled 5.1 GiB
+  to disk.
 
 ### Spark settings that were tried and not kept
 
-The most expensive step, on the full history. Two rounds, because the laptop's speed changed during the test
-([round 1](../evidence/tuning_trial_round_1.txt), [round 2](../evidence/tuning_trial.txt)). Times are for finding
-repeats plus writing.
+The most expensive step, on the full history. Two rounds, because the first ran out of memory in its sixth
+variant ([round 1](../evidence/tuning_trial_round_1.txt), [round 2](../evidence/tuning_trial.txt)). Times are for finding
+repeats plus writing. "As built" means the version of that day, which split the events by day only.
 
 | Setting | Round | With it | As built, same round | Verdict |
 |---|---|---|---|---|

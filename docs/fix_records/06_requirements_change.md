@@ -29,8 +29,8 @@ Then two small parts are written again:
 1. The 1,884 corrected lines get their reason. They are all in one monthly file, so 23 of 24 files stay.
 2. The last 90 days of `events` are written in the new split. All 640 files of older days stay.
 
-Both are first written to a hidden version of the tables. Readers see them only after every check has passed. Only the new column
-appears at once, still empty.
+Both are first written to a hidden version of the tables. Readers see them only after every check has passed. Only the
+new column appears at once, still empty.
 
 Think of a filing cabinet. The new drawers are labelled by day and category, the recent papers move
 into them, and the old drawers stay where they are. Whoever looks something up can use both.
@@ -69,8 +69,9 @@ A question about all categories reads more data than before, because the same ro
 - The reasons were compared with Finance's own file: 1,884 of 1,884 are the same, and no other line has one.
 - The 90 days hold the same 16,034,761 rows with the same content.
 - A question over 120 days uses old and new files together, and gives the same answer as the version before.
-- **A limit:** the 138.8 s are one run, made before the hidden version was added to this command.
-  The command as it is now was rehearsed on the practice data, also with a kill in the middle. The speed was measured on a copy of the 90 days, not on the table itself.
+- **A limit:** the 138.8 s are one run, made before the hidden version was added to this command. The command as it is
+  now was rehearsed on the practice data, also with a kill in the middle. The speed was measured on a copy of the 90
+  days, not on the table itself.
 
 ## How to reproduce
 
@@ -85,5 +86,4 @@ python run.py check history        # you should see "every corrected line gives 
 [recent_days_trial.txt](../../evidence/recent_days_trial.txt),
 [upgrade_history_first_run.txt](../../evidence/upgrade_history_first_run.txt),
 [upgrade_history.txt](../../evidence/upgrade_history.txt) (the same command again: nothing changes),
-[rehearse.txt](../../evidence/rehearse.txt),
-[check_history.txt](../../evidence/check_history.txt)
+[rehearse.txt](../../evidence/rehearse.txt), [check_history.txt](../../evidence/check_history.txt)

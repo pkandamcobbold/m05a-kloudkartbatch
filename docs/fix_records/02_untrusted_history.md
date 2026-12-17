@@ -50,7 +50,9 @@ Three rules make the result trustworthy:
 
 1. **No row disappears.** A row is either in a clean table, or in the table `quarantine` with a reason and its
    original content.
-2. **A problem nobody has seen before stops the run.** Readers then keep the previous version.
+2. **A broken rule stops the run.** Readers then keep the previous version. The rules cover columns, keys,
+   units, clocks, empty values and prices. A new spelling of a city, a device or a referrer passes ([the
+   runbook](../../runbooks/recovery.md#7-add-a-new-export) says so).
 3. **Readers never see a half-finished run.** New rows are written to a hidden copy of each table, checked
    there, and shown only when every check has passed.
 
@@ -82,12 +84,11 @@ For example, one order line that was exported twice:
 ## How we know it's right
 
 - **Every raw row is accounted for.** `python run.py check history` counts the raw rows a second way and
-  compares: 107,923,388 raw events = 107,493,310 + 430,078, and 5,310,290 raw order
-  lines = 5,089,479 + 220,811.
+  compares: 107,923,388 raw events = 107,493,310 + 430,078, and 5,310,290 raw order lines = 5,089,479 + 220,811.
 - **No key is empty or repeated** in any of the six tables checked.
 - **The promotion results agree with a second calculation**, written separately with hourly totals in pandas:
   2,220 values, 0 differ.
-- **The rules are tested** on small made-up rows (30 tests), and 18 failures and recoveries are rehearsed, such as a
+- **The rules are tested** on small made-up rows (36 tests), and 19 failures and recoveries are rehearsed, such as a
   killed run, a renamed column and two runs started together.
 - **What it does not prove:** the meaning of some repairs is read from the data, not confirmed by Kloud Kart.
   The findings name who can confirm each one.
@@ -97,8 +98,8 @@ For example, one order line that was exported twice:
 ```bash
 python run.py rebuild history    # you should see "complete", and every line marked "ok"
 python run.py check history      # you should see "All checks passed."
-python run.py test               # you should see "Ran 30 tests" and "OK"
-python run.py rehearse           # you should see 18 lines marked ok (13 to 18 minutes)
+python run.py test               # you should see "Ran 36 tests" and "OK"
+python run.py rehearse           # you should see 19 lines marked ok (15 to 35 minutes)
 ```
 
 ## Evidence

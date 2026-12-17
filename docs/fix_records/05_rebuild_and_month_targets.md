@@ -7,14 +7,14 @@
 
 ## The problem
 
-The brief wants all 24 months rebuilt in under 20 minutes (1,200 s), and one month processed again in under 3 minutes (180 s).
-The first version met both, but only just: 1,115.2 s was its slowest rebuild in the comparison. The same job can take longer on another
-day, so a result that close to the limit is not safe.
+The brief wants all 24 months rebuilt in under 20 minutes (1,200 s), and one month processed again in under 3 minutes
+(180 s). The first version met both, but only just: 1,115.2 s was its slowest rebuild in the comparison. The same job
+can take longer on another day, so a result that close to the limit is not safe.
 
 ## Before
 
-The slowest step looks for events that arrived twice. It compared the full text id of all 107.9 million events, and then read all of
-them again to find the 429,495 repeated ones. This was the code, in `find_rows_to_leave_out` of
+The slowest step looks for events that arrived twice. It compared the full text id of all 107.9 million events, and
+then read all of them again to find the 429,495 repeated ones. This was the code, in `find_rows_to_leave_out` of
 [src/pipeline/transform.py](../../src/pipeline/transform.py) (commit 65f1ff6):
 
 ```python
@@ -41,14 +41,14 @@ repeated = (rows.groupBy("key_number")
             .where("copies > 1").localCheckpoint())
 ```
 
-Think of looking for a double entry in a guest book. You first note only a short number for each guest. Then you open only the
-pages between the first and the last double number. Two guests can have the same number by chance, so the full names
-are compared at the end.
+Think of looking for a double entry in a guest book. You first note only a short number for each guest. Then you open
+only the pages between the first and the last double number. Two guests can have the same number by chance, so the
+full names are compared at the end.
 
 **2. Add up only the hours that a promotion needs.** Most promotions last two hours, but whole days were added up.
 
-**3. Let Java free memory in another way.** Java regularly stops to throw away data that is no longer needed. Its "parallel" method
-costs less processor time in total.
+**3. Let Java free memory in another way.** Java regularly stops to throw away data that is no longer needed. Its
+"parallel" method costs less processor time in total.
 
 ## Where the solution lives
 
@@ -75,11 +75,13 @@ The final version was then measured on a quiet laptop, with one cold and 5 warm 
 
 ## How we know it's right
 
-- All seven tables had the same rows after each change (compared by a checksum of every column, not saved).
+- All seven tables had the same rows after each change (compared by a checksum of every column).
 - Every timed run passed all checks of the pipeline.
-- **Two single runs were slower** on the same evening: 990.5 s for a rebuild and 160.8 s for December. Both are inside the limits.
-- **A limit:** the code cannot promise these times on a busy computer. While a meeting and a browser were in use, a rebuild took
-  1,428.7 s. [The runtime report](../runtime_report.md#the-laptop-matters-as-much-as-the-code) has the details.
+- **Two single runs were slower** on the same evening: 990.5 s for a rebuild and 160.8 s for December. Both are inside
+  the limits.
+- **A limit:** the code cannot promise these times on a busy computer. While a meeting and a browser were in use, a
+  rebuild took 1,428.7 s. [The runtime report](../runtime_report.md#the-laptop-matters-as-much-as-the-code) has the
+  details.
 - **Not kept:** a fourth change, fewer pieces of work after a shuffle, saved only about 4 seconds. The report says why.
 
 ## How to reproduce

@@ -43,10 +43,13 @@ different discounts, the run stops, because nothing in the data says which is ri
 
 1. A table `corrections` keeps each matched correction for good: the line, the old discount, the correct
    discount, the reason and the date. If Finance corrects a line again later, that is a new row.
-2. `order_lines` is updated from that table with `MERGE`, which changes `discount_ghs` and `net_amount_ghs` together.
-   The latest correction of a line counts.
+2. `order_lines` is updated from that table with `MERGE`, which changes `discount_ghs` and `net_amount_ghs`
+   together (and `correction_reason`, since [ADR-006](ADR-006-recent-days-and-reasons.md)). The latest
+   correction of a line counts.
 3. A full rebuild names the version just before the update with a tag, `before_corrections`. It does so when it
    publishes, so a failed rebuild never moves the tag. The tag keeps that version when old ones are removed.
+   A rollback moves the tag back as well, so that "before" and "after" always come from the same run. For this, the run log
+   notes which version the tag showed each time it moves.
 4. A run works on a branch, a hidden version of the table. After loading, correcting and checking, it publishes
    the branch in one step. A branch left behind by a failed run is removed when the next one starts.
 
@@ -102,6 +105,7 @@ different discounts, the run stops, because nothing in the data says which is ri
 
 **Rehearsed on the practice data** ([rehearse.txt](../evidence/rehearse.txt)):
 
+- A rollback returns the tag `before_corrections` together with the tables, also after maintenance.
 - A run killed while it writes leaves the readers' tables unchanged, and the same command then finishes.
 - A second run refuses to start while the first holds the lock.
 - A month processed again gives the same rows, and the other months keep their files.
@@ -112,7 +116,8 @@ different discounts, the run stops, because nothing in the data says which is ri
   another. If a run dies in those seconds, the pipeline refuses any other month until the same command, or a full
   rebuild, has finished. This was rehearsed as well.
 - A correction that Finance withdraws by leaving it out of the next list stays applied. Finance must send a new
-  correction with a later date. If the stored one was a mistake, a person deletes it from `corrections` and rebuilds.
+  correction with a later date. If that is not possible, a person removes it from Finance's file as well as from the table
+  `corrections`, and runs the month again. If it stayed in the file, the next run would add it again.
 
 ## What this survives
 
@@ -121,4 +126,5 @@ different discounts, the run stops, because nothing in the data says which is ri
 - **A month processed again:** the update runs again after the load. The tag is not moved, because only a full rebuild
   has no corrected month in it.
 - **A request to show the reason on each order line:** the reason is already stored, so the column can be filled from
-  `corrections` without reading the exports again.
+  `corrections` without reading the exports again. **Update, 16 December 2026:** this request came, and
+  [ADR-006](ADR-006-recent-days-and-reasons.md) filled the column in this way.

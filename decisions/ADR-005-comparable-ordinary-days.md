@@ -35,14 +35,14 @@ Between 15 November and 15 January, the order is different:
 | C. All ordinary days | 22.9 | 23.9 | 25.0 | 24.1 |
 
 Method A was tested on 2,368 periods and the others on 2,657, because the day before is not always an ordinary
-day. No period had to be left out for having no sales. The results are in [comparison_trial.txt](../evidence/comparison_trial.txt). To repeat them, run
-`python run.py comparison-trial`.
+day. No period had to be left out for having no sales. The results are in
+[comparison_trial.txt](../evidence/comparison_trial.txt). To repeat them, run `python run.py comparison-trial`.
 
 ## Decision
 
-1. **Comparable days** are the four nearest ordinary days, before or after, with the same weekday and the same
-   hours. If a promotion touches two days, both must be ordinary. December is compared only with December, and other months only with each other. Days further
-   than 8 weeks away are not used, because growth would begin to matter.
+1. **Comparable days** are the four nearest ordinary days, before or after, with the same weekday and the same hours.
+   If a promotion touches two days, both must be ordinary. December is compared only with December, and other months
+   only with each other. Days further than 8 weeks away are not used, because growth would begin to matter.
 2. **Ordinary days** are days without a promotion. The silent days of 12 and 13 July 2025 are left out.
 3. **A promotion's results** are everything that happened in its hours and its category, with or without its
    promotion code. The lines without the code are counted in a separate column (F-06).
@@ -107,12 +107,22 @@ the same figures, except for Fashion, which was GHS 180,187 higher before the co
 
 **What this does not prove:**
 
-- The middle error is 8.4% to 11.3% for revenue, so small differences between promotions mean little.
+- The middle error is 8.4% to 11.3% for revenue, and 11.5% to 14.3% from 15 November to 15 January. So small
+  differences between promotions mean little.
+- The middle error was measured for periods of two hours. The two Black Fridays last 24 hours, and their error was not
+  measured.
+- Two of the three grocery sales that raised the shop did so only because of one phone that was not on sale
+  ([data_findings.md](../docs/data_findings.md#one-phone-hides-two-weak-grocery-sales)). Without it, 22 of 23 are below an
+  ordinary day.
 - The test uses the same two years it describes. It has not been tried on later data.
 - It shows revenue, not profit, because the exports hold no product costs.
-- I do not know why the other categories stop selling. Their sales did not return later: in the promoted category,
-  the hour on each side, the rest of the day and the next three days were within 1% of ordinary order
-  lines. In the hour on each side, views were 2.8 times as high. For the other categories this was not measured.
+- I do not know why the other categories stop selling. In the nine sales from July to September 2026 they had 16
+  purchases instead of 6,952.50 (0.2%), although their views were at 82%. Orders missing from both sources would
+  look the same, so Kloud Kart should check
+  ([data_findings.md](../docs/data_findings.md#other-products-almost-stop-selling-during-sales)). Their sales
+  did not return later: in the promoted category, the hour on each side, the rest of the day and the next three
+  days were within 1% of ordinary order lines. In the hour on each side, views were 2.8 times as high. For the
+  other categories this was not measured.
 
 ## What this survives
 

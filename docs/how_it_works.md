@@ -1,13 +1,16 @@
 # How it works
 
-**Status:** built, 16 December 2026. Run it with `python run.py rebuild history`. The code of each stage is in
-[src/pipeline](../src/pipeline), and [main.py](../src/pipeline/main.py) runs the stages in this order.
+**Status:** built, 16 December 2026. Updated with the diagram on 17 December 2026. Run it with
+`python run.py rebuild history`. The code of each stage is in [src/pipeline](../src/pipeline), and
+[main.py](../src/pipeline/main.py) runs the stages in this order.
 
 ## The workflow
 
 One run turns the raw exports into the clean tables, in seven stages.
 
-![Seven stages from the raw exports to the clean tables. Each stage's check is on the left, and the tables it writes are on the right.](workflow.svg)
+![Seven stages from the raw exports to the clean tables. The checks are on the left, and the tables that each stage writes are on the right.](workflow.svg)
+
+Solid arrows show the order of the stages and what each one writes. Dashed arrows lead to the checks of a stage.
 
 To change the diagram, open [workflow.drawio](workflow.drawio) at app.diagrams.net, then export it again as
 `workflow.svg`.
@@ -16,8 +19,8 @@ To change the diagram, open [workflow.drawio](workflow.drawio) at app.diagrams.n
 |---|---|---|
 | 1. Extract | reads each source with a fixed list of columns, and stops if a file has other columns or types | nothing has changed |
 | 2. Transform | applies the fixes for the findings in [data_findings.md](data_findings.md), and gives every row that is left out a reason | nothing has changed |
-| 3. Load on a branch | writes `events`, `order_lines` and `quarantine` to a branch, a hidden version of each table | hidden branches, which the next run removes before it starts |
-| 4. Correct | applies Finance's corrections to the branch of `order_lines` | the same |
+| 3. Load on a branch | writes `events`, `order_lines` and `quarantine` to a branch, a hidden version of each table. Spark applies the fixes of stage 2 while it writes, so it also counts their rows here | hidden branches, which the next run removes before it starts |
+| 4. Correct | applies Finance's corrections to the branch of `order_lines`, and adds those it cannot use to the branch of `quarantine` | the same |
 | 5. Measure promotions | compares every promotion with ordinary days, using the branches | the same |
 | 6. Publish | replaces the small tables (`products`, `promotions`, `corrections`, `promo_performance`), then shows each branch to readers in one step; a full rebuild first names the version before the corrections `before_corrections` | some tables may be new and others old |
 | 7. Reconcile | counts every raw row again, then marks the run as complete in `run_log` | new tables, but the run is not marked as complete |
@@ -28,10 +31,12 @@ To change the diagram, open [workflow.drawio](workflow.drawio) at app.diagrams.n
   those seconds, `run_log` shows that it started to publish and never completed. The pipeline then refuses any other
   month until the same command, or a full rebuild, has finished.
 - **One month or everything:** both use the same stages. A run for one month replaces only that month in `events`,
-  `order_lines` and `quarantine`, and stops if a file of another month would change. `promo_performance` is small and is always calculated again in full.
+  `order_lines` and `quarantine`, and stops if a file of another month would change. `promo_performance` is small and
+  is always calculated again in full.
 - **One run at a time.** A run holds a lock on a file in the same volume as the tables, and a second run refuses to
   start. The operating system releases the lock when the program ends, also after a crash, so a dead run
   cannot block the next one.
+- **You start every run.** Starting it by the clock is not part of this project.
 - **These claims are rehearsed.** `python run.py rehearse` kills a run, starts two at once, and damages a copy of an
   export, on the practice data.
 
@@ -62,10 +67,11 @@ full history of cohort `cohort_1` must give. They come from the reconciliation i
 | `corrections` | one correction of one order line by Finance | `order_id`, `line_no`, `raised_on` | 1,884 |
 | `promo_performance` | one promotion, seen in its own category or in the whole shop | `promo_code`, `scope` | 148 |
 | `quarantine` | one raw row that was left out, and why | none: the same row can arrive three times | 650,896 |
-| `run_log` | one check or rule in one run | `run_id`, `stage`, `rule` | grows with every run |
+| `run_log` | one check or rule in one run | none: it is a list of what happened | grows with every run |
 
-`promo_performance` has 148 rows because each of the 74 promotions has two results (74 × 2). The quarantine count is 429,495 resent events + 583 events outside the two years + 220,811 older copies of order
-lines + 2 repeated corrections + 5 corrections that match no order.
+`promo_performance` has 148 rows because each of the 74 promotions has two results (74 × 2). The quarantine count is
+429,495 resent events + 583 events outside the two years + 220,811 older copies of order lines + 2 repeated
+corrections + 5 corrections that match no order.
 
 Times are UTC, which is also the time in Ghana. Money is in Ghana cedis, stored as exact decimals with two
 places. "Required" means a row without the value is refused.
@@ -129,8 +135,8 @@ Every column is required in both tables.
 
 ### `corrections`
 
-The permanent record of what Finance changed and why. If Finance later sends a shorter list, the earlier corrections
-stay in this table and stay applied. [ADR-003](../decisions/ADR-003-duplicates-and-corrections.md)
+The permanent record of what Finance changed and why. If Finance later sends a shorter list, the earlier
+corrections stay in this table and stay applied. [ADR-003](../decisions/ADR-003-duplicates-and-corrections.md)
 explains how it is applied.
 
 | Column | Type | Required | Meaning |
@@ -185,11 +191,11 @@ rebuild writes them.
 | Column | Type | Required | Meaning |
 |---|---|---|---|
 | `run_id` | string | yes | one value per run |
-| `stage`, `rule` | string | yes | for example `transform`, `F-03 move late app orders` |
+| `stage`, `rule` | string | yes | for example `transform`, `F-03 move late app orders back one hour` |
 | `rows_in`, `rows_out`, `rows_changed`, `rows_rejected` | long | no | the counts for that rule |
 | `passed` | boolean | yes | false stops the run |
-| `message` | string | no | why a check failed, in plain words |
-| `snapshot_id` | long | no | the version of the table after a load |
+| `message` | string | no | why a check failed, or a note, such as how many files were read |
+| `snapshot_id` | long | no | the version of a table that was published, or that `before_corrections` named until this run |
 | `logged_at` | timestamp | yes | when it was written |
 
 The first row of a run has the stage `run` and the rule `started`, with the month or `full rebuild` in `message`. The last
@@ -197,24 +203,27 @@ one has the rule `complete`. A run without that last row did not finish.
 
 ## How the tables are stored
 
-`events` is split into files by day and category, and `order_lines` and `quarantine` by month. The other tables are small and are
-not split. Redoing a month replaces its whole date range. [ADR-002](../decisions/ADR-002-table-layout.md) explains the split by
-time and [ADR-006](../decisions/ADR-006-recent-days-and-reasons.md) the split by category, both with measurements.
+`events` is split into files by day and category, and `order_lines` and `quarantine` by month. The other tables
+are small and are not split. Redoing a month replaces its whole date range.
+[ADR-002](../decisions/ADR-002-table-layout.md) explains the split by time and
+[ADR-006](../decisions/ADR-006-recent-days-and-reasons.md) the split by category, both with measurements.
 
-The category and the column `correction_reason` came later. `python run.py upgrade history` added both to tables that were already in
-use, without a rebuild. It also works on hidden branches first. A run on tables that were not upgraded stops and says so.
+The category and the column `correction_reason` came later. `python run.py upgrade history` added both to tables that
+were already in use, without a rebuild. It also works on hidden branches first. A run on tables that were not upgraded
+stops and says so.
 
 ## Checks that protect the design
 
-These need more explanation than the diagram gives. Any run checks all order lines, because a correction can change a
-line of any month. Each one stops the run before anything is published, and writes
-the reason to `run_log`.
+These need more explanation than the diagram gives. Any run checks all order lines, because a correction can
+change a line of any month. Each one stops the run before anything is published, and writes the reason to
+`run_log`.
 
 | Check | What it prevents |
 |---|---|
 | All lines of one order have the same `ordered_at`, `customer_id`, `channel` and `city` (`status` may differ) | an order with two dates or two buyers |
 | `net_amount_ghs` equals `quantity * unit_price_ghs - discount_ghs` on every row | an old revenue left behind after a correction |
 | No order line has two different corrections raised on the same day | guessing which of the two Finance meant |
+| No value is empty in the catalogue, the calendar or Finance's list | a run that stops halfway through publishing, because a table refuses the row |
 | Every promotion names a category and a product of the catalogue | a misspelled category, which would make the promotion look as if it sold nothing |
 | Every promotion has at least one comparable day | a result with nothing to compare it with |
 | A product in the catalogue has the same category as the one already stored in `products` | a new catalogue silently changing past sales when an old month is processed again |
@@ -230,8 +239,8 @@ Three rules for anyone who queries the tables:
 
 ## Why the tables look like this
 
-The facts below were tested on the full history, in check 8 of
-[the profiling notebook](../src/profiling/profile_sources.ipynb).
+The facts below were tested on the full history, in check 8 of [the profiling
+notebook](../src/profiling/profile_sources.ipynb).
 
 | Choice | Reason | What it costs |
 |---|---|---|
@@ -245,8 +254,11 @@ The facts below were tested on the full history, in check 8 of
 **A limit:** the catalogue has no dates, so we cannot prove that a product had the same category in 2024 as today.
 If a second version of the catalogue arrives, the lasting fix is a catalogue with dates. It is not built now.
 
-After the clock correction, every order line belongs to the month its export covers. So one month of orders needs
-only its own export, or two for November 2025.
+After the clock correction, every order line belongs to the month its export covers. So one month needs rows only from
+its own export, or from two for November 2025. A run still opens a few neighbours, because it chooses files by their
+recorded times before the clock is corrected.
 
-The raw rows hold a customer number, but no shopper's name, phone number or email address. All tables stay in a Docker
-volume on the computer that runs the project.
+The raw rows hold a customer number, but no shopper's name, phone number or email address. The column lists above show
+this, and [contracts.py](../src/pipeline/contracts.py) enforces it. The data is made up, so no list that links numbers
+to persons exists. With real data, only Kloud Kart would hold such a list. All tables stay in a Docker volume on the
+computer that runs the project.

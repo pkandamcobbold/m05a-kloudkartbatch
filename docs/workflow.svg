@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 902" width="1000" height="902" font-family="Arial, Helvetica, sans-serif" role="img" aria-labelledby="t d">
 <title id="t">How a run turns the raw exports into the clean tables</title>
-<desc id="d">Seven stages from top to bottom, with the check of each stage on the left and the tables it writes on the right.</desc>
+<desc id="d">Seven stages from top to bottom, with the checks on the left and the tables that each stage writes on the right.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#444"/></marker></defs>
 <rect width="1000" height="902" fill="#ffffff"/>
 <text x="145.0" y="42" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">Checks (a failure stops the run)</text>
@@ -31,19 +31,19 @@
 <text x="475.0" y="225" text-anchor="middle" font-size="12" fill="#222">check every file, and choose the ones to read</text>
 <rect x="20" y="174" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
 <text x="145.0" y="205" text-anchor="middle" font-size="13" fill="#111">Every file has the columns we expect</text>
-<text x="145.0" y="225" text-anchor="middle" font-size="13" fill="#222">Catalogue and calendar agree</text>
+<text x="145.0" y="225" text-anchor="middle" font-size="13" fill="#222">Small files agree, no value is empty</text>
 <rect x="330" y="278" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
 <text x="475.0" y="309" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">2. Transform</text>
-<text x="475.0" y="329" text-anchor="middle" font-size="12" fill="#222">fix units, names and times, and set repeats aside</text>
+<text x="475.0" y="329" text-anchor="middle" font-size="12" fill="#222">fix units, names, times, and set repeats aside</text>
 <rect x="20" y="278" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
-<text x="145.0" y="309" text-anchor="middle" font-size="13" fill="#111">Rows read = kept + left out</text>
-<text x="145.0" y="329" text-anchor="middle" font-size="13" fill="#222">+ rows of other months</text>
+<text x="145.0" y="309" text-anchor="middle" font-size="13" fill="#111">Every row in the files is read</text>
+<text x="145.0" y="329" text-anchor="middle" font-size="13" fill="#222">(counted while stage 3 writes)</text>
 <rect x="330" y="382" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
 <text x="475.0" y="413" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">3. Load on a branch</text>
 <text x="475.0" y="433" text-anchor="middle" font-size="12" fill="#222">readers still see the old version</text>
 <rect x="20" y="382" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
-<text x="145.0" y="413" text-anchor="middle" font-size="13" fill="#111">Keys are unique, values are possible</text>
-<text x="145.0" y="433" text-anchor="middle" font-size="13" fill="#222">Rows written = rows kept</text>
+<text x="145.0" y="413" text-anchor="middle" font-size="13" fill="#111">Rows read = rows kept + rows left out</text>
+<text x="145.0" y="433" text-anchor="middle" font-size="13" fill="#222">Event keys are unique, values possible</text>
 <rect x="680" y="382" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
 <text x="830.0" y="413" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">events, order_lines, quarantine</text>
 <text x="830.0" y="433" text-anchor="middle" font-size="12" fill="#222">hidden versions, not visible yet</text>
@@ -51,11 +51,11 @@
 <text x="475.0" y="517" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">4. Correct</text>
 <text x="475.0" y="537" text-anchor="middle" font-size="12" fill="#222">apply Finance's corrections on the branch</text>
 <rect x="20" y="486" width="250" height="72" rx="8" fill="#fff3c9" stroke="#a67c00" stroke-width="1.5"/>
-<text x="145.0" y="517" text-anchor="middle" font-size="13" fill="#111">Every line's net amount is right</text>
-<text x="145.0" y="537" text-anchor="middle" font-size="13" fill="#222">Storefront and orders agree</text>
+<text x="145.0" y="517" text-anchor="middle" font-size="13" fill="#111">Corrections applied, line keys unique</text>
+<text x="145.0" y="537" text-anchor="middle" font-size="13" fill="#222">Sums right, both sources agree</text>
 <rect x="680" y="486" width="300" height="72" rx="0" fill="#dff3e3" stroke="#2e7d45" stroke-width="1.5"/>
-<text x="830.0" y="517" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">order_lines</text>
-<text x="830.0" y="537" text-anchor="middle" font-size="12" fill="#222">hidden version, corrected</text>
+<text x="830.0" y="517" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">order_lines, quarantine</text>
+<text x="830.0" y="537" text-anchor="middle" font-size="12" fill="#222">still hidden, now with the corrections</text>
 <rect x="330" y="590" width="290" height="72" rx="8" fill="#dbe9fb" stroke="#2f5f9e" stroke-width="1.5"/>
 <text x="475.0" y="621" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">5. Measure promotions</text>
 <text x="475.0" y="641" text-anchor="middle" font-size="12" fill="#222">compare with ordinary days, on the branch</text>

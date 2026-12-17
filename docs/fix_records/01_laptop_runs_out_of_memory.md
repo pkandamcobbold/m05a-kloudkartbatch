@@ -3,6 +3,8 @@
 **Status:** done. The failure is measured, two engines finish the same report, and the pipeline now gives the
 trusted figures.
 
+**Related decisions:** [ADR-001](../../decisions/ADR-001-distributed-processing.md)
+
 ## The problem
 
 Kloud Kart's analyst runs a script on her laptop to see whether a promotion worked. It handled a few
@@ -89,8 +91,9 @@ On the full history:
 - On 2% of the volume, all 592 values (74 promotions x 8 columns) from each engine match the
   analyst's report.
 - On the full history, DuckDB and Spark match each other on all 592 values.
-- **The engines agreeing does not make the figures correct.** Both copy the analyst's logic, and
-  [the data findings](../data_findings.md) show that it gives wrong numbers. For example, 43 of the 74 promotions show zero views. Do not use these figures for a decision.
+- **The engines agreeing does not make the figures correct.** Both copy the analyst's logic, and [the data
+  findings](../data_findings.md) show that it gives wrong numbers. For example, 43 of the 74 promotions show zero
+  views. Do not use these figures for a decision.
 - Spark's peak is its largest process. It also runs a small Python process that is not included.
 - DuckDB ran after Spark, so some files may already have been in the computer's memory.
 - Each figure comes from one run on one laptop on 15 December 2026. Small differences are noise.

@@ -7,9 +7,9 @@ later, in [fix record 06](06_requirements_change.md)
 
 ## The problem
 
-In the sale of 17 March 2026 (`FS2603A`, Fashion at 25% off), no order from the app shows its discount. Finance noticed, and sent a
-list with the right discount for each line. The list is a separate file, so every report still shows the old
-figures. Finance wants the corrected figures everywhere, and proof of what they were before.
+In the sale of 17 March 2026 (`FS2603A`, Fashion at 25% off), no order from the app shows its discount. Finance
+noticed, and sent a list with the right discount for each line. The list is a separate file, so every report still
+shows the old figures. Finance wants the corrected figures everywhere, and proof of what they were before.
 
 ## Before
 
@@ -18,8 +18,9 @@ The analyst's script never opens Finance's file. It adds up the discounts as the
 
 The list itself needs care:
 
-| Rows in Finance's list | 1,891 |
+| Rows in Finance's list | Count |
 |---|---|
+| all rows | 1,891 |
 | match one order line | 1,884 |
 | listed twice, word for word | 2 |
 | name an order that does not exist | 5 |
@@ -88,7 +89,7 @@ For example, for a made-up line of 2 shirts at GHS 100.00 each, at 25% off:
 
 ```bash
 python run.py rebuild history       # you should see "every correction is applied, with its reason" marked ok
-python run.py corrections-effect    # you should see the table above (about 2 minutes)
+python run.py corrections-effect    # you should see the table above (1 to 2 minutes)
 ```
 
 ## Evidence

@@ -27,10 +27,11 @@ stored in the table `corrections`, but not on the order line.
 
 - If Finance corrected a line twice, it shows the reason of the latest correction, because that one counts.
 - `python run.py upgrade history` makes both changes. It took 138.8 s, and running it again changes nothing.
-- The changes are written to hidden branches, checked, and then shown to readers. If it fails, readers keep the old version, and
-  the same command is run again. The new column itself appears at once, still empty.
-- The run that was timed still wrote directly to the tables. The branches were added after a review. That version is rehearsed on
-  practice tables in the older form: one upgrade is killed, and the next one finishes ([rehearse.txt](../evidence/rehearse.txt)).
+- The changes are written to hidden branches, checked, and then shown to readers. If it fails, readers keep the old
+  version, and the same command is run again. The new column itself appears at once, still empty.
+- The run that was timed still wrote directly to the tables. The branches were added after a review. That
+  version is rehearsed on practice tables in the older form: one upgrade is killed, and the next one finishes
+  ([rehearse.txt](../evidence/rehearse.txt)).
 - New files follow the new split. An older month changes to it when it is redone, and all months after a full rebuild.
   Iceberg reads both kinds together.
 
@@ -50,8 +51,9 @@ question groups the rows by day and category ([recent_days_trial.txt](../evidenc
 
 There are 5 files a day, one for each of the 4 categories and one for searches, which have no category.
 
-**The split helps one kind of question and slows another.** One category reads 83% less (8.0 and not 46.4 MiB). A question about
-all categories at once opens five times as many files, and took up to about a second longer than the sorted layout.
+**The split helps one kind of question and slows another.** One category reads 83% less (8.0 and not 46.4 MiB). A
+question about all categories at once opens five times as many files, and took up to about a second longer than the
+sorted layout.
 
 | `order_lines`, 759,730 rows | By month (kept) | By day | By day and category |
 |---|---|---|---|
@@ -71,12 +73,13 @@ Order lines are so few that no split helps. Smaller parts only make more files.
 | Files of older days | 640 of 640 kept |
 | Views by day and category over 120 days, from old and new files together | the same as in the version before |
 
-Evidence: [upgrade_history_first_run.txt](../evidence/upgrade_history_first_run.txt) and [check_history.txt](../evidence/check_history.txt).
+Evidence: [upgrade_history_first_run.txt](../evidence/upgrade_history_first_run.txt) and
+[check_history.txt](../evidence/check_history.txt).
 
-**A trap found on the practice data.** The first `python run.py maintain dev` after the upgrade wrote 638 older files
-again, as 3,389 files (not saved). Iceberg treats every file in an older layout as work to do. Maintenance now leaves a table alone
-while it holds files in two layouts, and `python run.py rehearse` checks that the files of other months stay
-([rehearse.txt](../evidence/rehearse.txt)).
+**A trap found on the practice data.** The first `python run.py maintain dev` after the upgrade wrote the older files
+again, split by category. Iceberg treats every file in an older layout as work to do. Maintenance no longer
+joins the files of a table that holds two layouts. It still removes old versions. `python run.py rehearse` checks, on
+tables with one layout and with two, that the files of other months stay ([rehearse.txt](../evidence/rehearse.txt)).
 
 ## Alternatives considered
 
@@ -113,7 +116,8 @@ while it holds files in two layouts, and `python run.py rehearse` checks that th
   next to the figure.
 - **What this costs:** five files a day and not one. A fully rebuilt history has 3,649 event files (730 days × 5, less one
   that would be empty) of about 0.4 MiB, which is small. A question about all categories is slower.
-- **What it costs the client if I am wrong:** about a second for each question. The split can be changed back in the same way.
+- **What it costs the client if I am wrong:** about a second for each question. The split can be changed back in the
+  same way.
 - **What would make me revisit this:** Adwoa mostly compares all categories, or the number of categories grows well beyond 4.
 
 ## What this survives

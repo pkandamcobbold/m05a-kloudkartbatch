@@ -3,19 +3,20 @@
 **Status:** found by profiling on 15 December 2026, and handled by the pipeline since 16 December 2026. Cohort
 `cohort_1`, full history.
 
-All figures come from [the profiling notebook](../src/profiling/profile_sources.ipynb), unless another file is
-named. "Check 3" means the section of that name. Times are UTC, which is also the time in Ghana. Money is in Ghana cedis (GHS).
+All figures come from [the profiling notebook](../src/profiling/profile_sources.ipynb), unless another file is named.
+"Check 3" means the section of that name. Times are UTC, which is also the time in Ghana. Money is in Ghana cedis
+(GHS).
 
 ## Summary
 
 - No export folder is missing, and the storefront and the order system agree on all 5,089,479 purchases. Both
   are silent for 46 hours on 12 and 13 July 2025, which Kloud Kart should confirm.
 - The analyst's promotion report is still wrong, for reasons that raise no error. It counts November 2025
-  revenue about twice, shows zero views for 43 of 74 promotions, and puts app
-  orders in the wrong hour, which makes all 43 sales from March 2025 to April 2026 look worse than they were.
+  revenue about twice, shows zero views for 43 of 74 promotions, and puts app orders in the wrong hour, which
+  makes all 43 sales from March 2025 to April 2026 look worse than they were.
 - **The most dangerous problem is the repeated November export (F-01).** It makes Black Friday 2025 look
   twice as good as it was, with a number that looks believable.
-- Eight questions are open. The first three matter most before anyone relies on the results (see
+- Ten questions are open. The first four matter most before anyone relies on the results (see
   [Could not verify](#could-not-verify)).
 
 ## Reconciliation
@@ -70,6 +71,11 @@ million more than ordinary days. Each result is for the promotion's own category
 "Result" means the promotion divided by an ordinary day. It counts as changed above 1%. F-04 also turns 3 promotions
 from a loss into a gain, or the other way round, when the whole shop is considered.
 
+- **Why F-03 changes 45 promotions and not 43:** the clock was late during 43 promotions. Two more, `FS2502B` and
+  `FS2502C`, ran in February 2025, just before. Some of their ordinary days fall in March 2025, so their comparison changes.
+- **Why F-01 also makes a promotion look worse:** `FS2510C` ran in October 2025, and some of its ordinary days fall in
+  November. Counting November twice makes those days look busier (-35.5%). Black Friday 2025 gains only 33.0% here,
+  because two of its four ordinary days are in November too.
 - **F-04 moves the total most, but F-01 stays first.** The large account's sales are real, and the brief
   can be answered with or without them. The second copy of November is simply wrong.
 - **F-13 changes neither revenue nor views**, because a gift costs nothing. It would change the number of orders
@@ -138,8 +144,8 @@ from a loss into a gain, or the other way round, when the whole shop is consider
 - **Effect on the client's number:** revenue of that sale is too high by up to GHS 347,582.64, the discounts
   promised, before cancelled orders are taken out.
 - **What I did about it:** applied Finance's 1,884 corrections, one for each of these lines, and kept the old discount
-  beside the new one in the table `corrections`. They add up to GHS 347,582.51, 13 pesewas less, because single lines are rounded
-  differently.
+  beside the new one in the table `corrections`. They add up to GHS 347,582.51, 13 pesewas less, because single lines
+  are rounded differently.
 - **Residual risk:** low.
 
 ### F-06: sale-price purchases without a promotion code — Severity: High
@@ -151,11 +157,10 @@ from a loss into a gain, or the other way round, when the whole shop is consider
 - **Scale:** 55,568 of 370,092 lines (15.0%), in all 74 promotions and all three channels. At full price they
   are worth GHS 91.73 million (38.80 app + 42.47 web + 10.46 WhatsApp).
 - **Effect on the client's number:** the analyst's report counts these lines, because it picks them by time and
-  category. If the
-  shoppers did get the discount, revenue is too high. If they did not, they paid more than they saw.
+  category. If the shoppers did get the discount, revenue is too high. If they did not, they paid more than they
+  saw.
 - **What I did about it:** counted every line by its time and category, with or without a code. The column
-  `lines_without_code` shows how many have none
-  ([ADR-005](../decisions/ADR-005-comparable-ordinary-days.md)).
+  `lines_without_code` shows how many have none ([ADR-005](../decisions/ADR-005-comparable-ordinary-days.md)).
 - **Residual risk:** high. The data cannot explain it.
 
 ### F-07: order statuses are not final — Severity: Medium
@@ -228,7 +233,7 @@ from a loss into a gain, or the other way round, when the whole shop is consider
 - **How I detected it:** the code's format (check 4), its price of zero (check 5) and its orders (check 7).
 - **Scale:** 10,773 order lines after removing repeats, all given while a promotion ran.
 - **Effect on the client's number:** none on revenue. In the 25 promotions that include groceries, gifts are
-  2.3% to 6.1% of the order lines, so items sold look better than they were by that much.
+  2.3% to 6.1% of the order lines, so a count of lines or items that includes them is too high.
 - **What I did about it:** kept them with the mark `is_gift`, and left them out of the promotion results.
 - **Residual risk:** low.
 
@@ -268,10 +273,42 @@ from a loss into a gain, or the other way round, when the whole shop is consider
 | Question | Who can answer | Why it matters |
 |---|---|---|
 | Did shoppers on the 55,568 lines without a promotion code pay the full price (F-06)? | Kloud Kart, orders team | it decides what each promotion earned |
+| Are orders of other products missing during the two-hour sales? | Kloud Kart, orders and storefront teams | see [below](#other-products-almost-stop-selling-during-sales). It decides whether grocery sales really hurt the shop |
 | Is the large account a reseller, and should promotions count it (F-04)? | Nana | it is 35.4% of the value of all orders |
 | What happened to orders still pending (F-07)? | Kloud Kart, orders team | revenue is provisional until then |
 | Was the shop closed for 46 hours on 12 and 13 July 2025, when the platform changed? | Kloud Kart, storefront team | both sources are silent. If it was open, two days are missing from both. These days are never used as ordinary days |
+| Why did one phone sell 15 to 18 times its usual number during two grocery sales? | Nana, marketing | see [below](#one-phone-hides-two-weak-grocery-sales). If it was advertised, the calendar lacks a promotion |
 | Why were app orders stamped one hour late (F-03)? | Kloud Kart, app team | if the cause is still there, it can happen again |
 | Do `view` and `add_to_cart` mean the same as the old names (F-02)? | Kloud Kart, storefront team | all comparisons between the two platforms depend on it |
 | Which orders do 5 refunds belong to (F-11)? | Finance | GHS 1,136.00 of refunds match no order |
 | Do promotions pay for themselves? | Nana | the exports hold revenue and discounts, but no product cost, so profit cannot be worked out |
+
+### Other products almost stop selling during sales
+
+During a two-hour sale, shoppers buy less and less from the other categories, although they still look at them. Each
+figure is a share of the same hours on ordinary days ([promotion_results.txt](../evidence/promotion_results.txt)):
+
+| Half-year | Two-hour sales | Views of other categories | Purchases from other categories |
+|---|---|---|---|
+| 2024, second half | 9 | 157.3% | 78.8% |
+| 2025, first half | 18 | 108.5% | 37.5% |
+| 2025, second half | 18 | 78.7% | 10.7% |
+| 2026, first half | 18 | 75.7% | 2.7% |
+| 2026, second half | 9 | 82.3% | 0.2% (16 purchases, usually 6,952.50) |
+
+Shoppers may really have bought only what was on sale. Or purchases may be missing. The storefront and the order system
+agree with each other, so comparing them cannot show which it is. **I changed nothing**, because the data does not say
+what would be right.
+
+### One phone hides two weak grocery sales
+
+"Samsung Smartphone Q52" was not on sale, and sold at full price. During two grocery sales it still sold far more than
+usual ([promotion_results.txt](../evidence/promotion_results.txt)):
+
+| Sale | Purchases of the phone | Usual | Times | Shop revenue, of an ordinary day | The same without the phone |
+|---|---|---|---|---|---|
+| `FS2412B`, 8 December 2024 | 2,454 | 135 | 18 | 436% | 26% |
+| `FS2503B`, 18 March 2025 | 1,873 | 128 | 15 | 373% | 26% |
+
+So 20 of 23 grocery sales left the shop below an ordinary day, and 22 of 23 without this phone. These phones also raise
+the first two rows of the table above. **I kept the sales**, because nothing about them is invalid.

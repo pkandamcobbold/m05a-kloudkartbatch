@@ -1,12 +1,12 @@
 # Improvement beyond the brief: the break-even report
 
-**Status:** draft, for review.
+**Status:** built, 16 December 2026. The result for the whole shop was added on 17 December 2026.
 
 ## The problem it solves
 
 Nana's real question is whether promotions pay for themselves. The exports hold prices, discounts and orders,
 but no product costs, so nobody can calculate profit from them. Without more, the only answer is "revenue went
-up", and revenue always goes up when a price falls far enough.
+up", and higher revenue can still mean a loss when the discount is large.
 
 ## What I built
 
@@ -45,8 +45,10 @@ She can see which promotions are safe to repeat before Finance sends a single co
 
 | If goods cost this share of the full price | 50% | 60% | 70% | 80% | 90% |
 |---|---|---|---|---|---|
-| Promotions that paid, out of 74 | 74 | 74 | 61 | 36 | 11 |
+| Promotions that paid in their own category, out of 74 | 74 | 74 | 61 | 36 | 11 |
 | The same, if the lines without a code were also cheaper | 74 | 61 | 52 | 24 | 0 |
+| Promotions that paid for the whole shop, out of 74 | 46 | 44 | 33 | 19 | 7 |
+| The same, if the lines without a code were also cheaper | 45 | 36 | 29 | 15 | 2 |
 
 - **If goods cost 60% of the full price or less, at least 61 of the 74 promotions paid** in their own category. All
   74 did if the lines without a code were sold at full price.
@@ -56,13 +58,14 @@ She can see which promotions are safe to repeat before Finance sends a single co
 
 ## What it cost
 
-- One file of 96 lines, and about half a minute per run.
+- One file of about 120 lines, and about half a minute per run.
 - No new table, package or setting. If it is not useful, delete the file and its command.
 
 **What it does not do:**
 
 - It counts goods only. Delivery, advertising and returned goods are not included, so the real limit is lower.
-- It looks at the promotion's own category. For the 21 promotions that lowered the revenue of the whole shop
-  (74 - 53), a break-even cost in their own category does not make them a good idea.
-- "Ordinary" is an estimate with a middle error of 8% to 11% for revenue
+- Its break-even cost per promotion covers only the promotion's own category. For the 21 promotions that lowered the
+  revenue of the whole shop (74 - 53), paying in that category does not make them a good idea. The counts for the
+  whole shop are in the last two rows of the table above.
+- "Ordinary" is an estimate with a middle error of 8% to 11% for revenue, and 12% to 14% from 15 November to 15 January
   ([ADR-005](../decisions/ADR-005-comparable-ordinary-days.md)).
