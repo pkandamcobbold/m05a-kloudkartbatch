@@ -3,7 +3,8 @@
 Run through `python run.py check`. The pipeline already checks itself, but a mistake in its
 own code could hide there. So this script counts the raw files with Spark instead of reading
 their footers, and works out the promotion results in a second way, with hourly totals in
-Pandas instead of one large join in Spark.
+Pandas instead of one large join in Spark. The rules of ADR-005 are written here a second time,
+so their numbers are not imported from the pipeline either.
 """
 
 import argparse
@@ -14,16 +15,18 @@ import pandas as pd
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
-RAW = "/home/jovyan/data"
-NAMESPACES = {"history": "lake.kk", "dev": "lake.kk_dev", "triple": "lake.kk_triple"}
+from pipeline.config import NAMESPACES, RAW_FOLDER
+
 KEYS = {
     "events": ["event_id"], "order_lines": ["order_id", "line_no"], "products": ["product_id"],
     "promotions": ["promo_code"], "corrections": ["order_id", "line_no", "raised_on"],
     "promo_performance": ["promo_code", "scope"],
-}
+}  # `quarantine` and `run_log` are lists of what happened, so they have no key
 RAW_SOURCES = {"clickstream": "events", "orders": "order_lines"}
 FIRST_DAY, LAST_DAY = pd.Timestamp("2024-10-01"), pd.Timestamp("2026-09-30")
 SILENT_DAYS = [pd.Timestamp("2025-07-12"), pd.Timestamp("2025-07-13")]
+LARGE_QUANTITY = 20  # only the large account buys this many units on one line (F-04)
+DAYS_IN_WEEK, MAX_WEEKS_AWAY, COMPARABLE_DAYS, DECEMBER = 7, 8, 4, 12
 CENT = 0.01  # results are stored with two decimals, so a difference of one cent is rounding
 
 
@@ -85,7 +88,7 @@ def check_keys(spark, namespace, report):
 
 def hourly_totals(spark, namespace):
     """Return one row per hour and category, with the measures of both large tables."""
-    buyers = spark.table(f"{namespace}.order_lines").where("quantity >= 20")
+    buyers = spark.table(f"{namespace}.order_lines").where(f"quantity >= {LARGE_QUANTITY}")
     large = [row.customer_id for row in buyers.select("customer_id").distinct().collect()]
     is_large = F.coalesce(F.col("customer_id").isin(large), F.lit(False))
     per_hour = [F.date_trunc("hour", "at").alias("hour"), "category"]
@@ -126,12 +129,14 @@ def expected_results(totals, promotions):
     for promotion in promotions.itertuples():
         day = promotion.starts_at.normalize()
         others = []
-        for days_away in range(7, 57, 7):
-            for other in (day - timedelta(days=days_away), day + timedelta(days=days_away)):
+        for week in range(1, MAX_WEEKS_AWAY + 1):
+            away = timedelta(days=week * DAYS_IN_WEEK)
+            for other in (day - away, day + away):
                 moved = touched[promotion.promo_code] + (other - day)
-                if ordinary.issuperset(moved) and (other.month == 12) == (day.month == 12):
+                if ordinary.issuperset(moved) and (
+                        (other.month == DECEMBER) == (day.month == DECEMBER)):
                     others.append(other)
-        others = others[:4]
+        others = others[:COMPARABLE_DAYS]
         hours = pd.date_range(promotion.starts_at, promotion.ends_at, freq="h", inclusive="left")
         for scope, category in (("category", promotion.category), ("shop", "ALL")):
             of_category = totals.loc[category]
@@ -169,7 +174,7 @@ def main():
     spark.sparkContext.setLogLevel("ERROR")
     report = Report()
     check_last_run(spark, NAMESPACES[dataset], report)
-    check_rows(spark, NAMESPACES[dataset], f"{RAW}/{dataset}", report)
+    check_rows(spark, NAMESPACES[dataset], RAW_FOLDER / dataset, report)
     check_keys(spark, NAMESPACES[dataset], report)
     check_promotions(spark, NAMESPACES[dataset], report)
     if report.failures:

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pyarrow.parquet as pq
+from py4j.protocol import Py4JJavaError
 from pyspark.sql import functions as F
 
 from pipeline.config import PipelineError
@@ -122,7 +123,10 @@ def read_version(spark, files, source, version):
 
 def read_products(spark, raw_folder):
     path = raw_folder / PRODUCTS_FILE
-    columns = {field.name: str(field.type) for field in pq.read_schema(path)}
+    try:
+        columns = {field.name: str(field.type) for field in pq.read_schema(path)}
+    except (OSError, ValueError) as error:
+        raise PipelineError(f"{path} cannot be read ({error})") from error
     if columns != PRODUCTS:
         raise PipelineError(f"{path} {differences(columns, PRODUCTS)}")
     return spark.read.schema(spark_schema(PRODUCTS)).parquet(f"file://{path}")
@@ -137,11 +141,19 @@ def read_corrections(spark, raw_folder):
 
 
 def read_csv(spark, path, columns):
-    with open(path, encoding="utf-8", newline="") as file:
-        header = next(csv.reader(file), [])
+    try:
+        with open(path, encoding="utf-8", newline="") as file:
+            header = next(csv.reader(file), [])
+    except (OSError, ValueError) as error:
+        raise PipelineError(f"{path} cannot be read ({error})") from error
     if header != list(columns):
         raise PipelineError(f"{path} has the columns {header} instead of {list(columns)}")
     # FAILFAST stops at a value that does not fit its type, instead of leaving it empty.
-    return (spark.read.schema(spark_schema(columns)).option("header", True)
+    rows = (spark.read.schema(spark_schema(columns)).option("header", True)
             .option("mode", "FAILFAST").option("timestampFormat", "yyyy-MM-dd HH:mm")
-            .csv(f"file://{path}"))
+            .csv(f"file://{path}").cache())
+    try:
+        rows.count()  # reads every value now, because Spark would only do so in a later stage
+    except Py4JJavaError as error:
+        raise PipelineError(f"{path} cannot be read: a value does not fit its column") from error
+    return rows

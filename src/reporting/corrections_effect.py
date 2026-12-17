@@ -6,7 +6,7 @@ the last full rebuild named `before_corrections`.
 
 from pyspark.sql import SparkSession
 
-from pipeline.load import BEFORE_CORRECTIONS
+from pipeline.load import BEFORE_CORRECTIONS, require_tables
 from pipeline.promotions import measure_promotions, time_windows
 
 TABLES = "lake.kk"
@@ -23,6 +23,7 @@ def main():
     spark = (SparkSession.builder.appName("corrections_effect")
              .config("spark.sql.session.timeZone", "UTC").getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
+    require_tables(spark, TABLES)
     unchanged = [name for name in spark.table(AFTER).columns
                  if name not in ("order_id", "line_no", "discount_ghs", "net_amount_ghs",
                                  "correction_reason")]

@@ -3,6 +3,9 @@
 Run through `python run.py rehearse`. Needs a finished `python run.py rebuild dev`. Each
 rehearsal starts the real pipeline as a separate program and compares the tables before
 and after. The raw files are never changed: the damaged file is a copy.
+
+If a rehearsal fails halfway, it can leave the practice tables changed. This repairs them:
+`python run.py upgrade dev`, then `python run.py rebuild dev`.
 """
 
 import os
@@ -11,7 +14,9 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import pyarrow as pa
@@ -22,9 +27,8 @@ from pyspark.sql import functions as F
 from pipeline.config import PipelineError
 from pipeline.contracts import ORDERS
 from pipeline.extract import find_files
-from pipeline.load import replace_rows
+from pipeline.load import replace_rows, tagged_before_corrections
 from pipeline.maintain import WAREHOUSE
-from pipeline.upgrade import RECENT
 
 NAMESPACE = "lake.kk_dev"
 MONTH = "2026-03"  # the month of sale FS2603A, whose lines Finance corrected
@@ -36,6 +40,8 @@ PIPELINE = [*SPARK_SUBMIT, "pipeline/main.py", "--dataset", "dev"]
 UPGRADE = [*SPARK_SUBMIT, "pipeline/upgrade.py", "--dataset", "dev"]
 RAW_FOLDER = Path("/home/jovyan/data/dev")
 SECONDS_TO_START = 300
+SHOWN = 2000  # characters: the end of a program's output, shown when a rehearsal fails
+SECONDS_BETWEEN_LOOKS = 0.05  # short, because publishing takes only a few seconds
 
 
 class Tables:
@@ -103,31 +109,44 @@ def maintain(*arguments):
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8")
 
 
-def start_pipeline_until(text, *arguments):
-    """Start a run, and return it as soon as it prints the text."""
-    process = subprocess.Popen([*PIPELINE, *arguments], stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL, encoding="utf-8",
-                               start_new_session=True)
-    deadline = time.monotonic() + SECONDS_TO_START
-    for line in process.stdout:
-        if text in line:
-            return process
-        if time.monotonic() > deadline:
-            break
-    kill(process)
-    raise RuntimeError(f"The run never printed '{text}'")
+def require_success(result):
+    assert result.returncode == 0, result.stdout[-SHOWN:]
+
+
+@contextmanager
+def killed_at_the_end(command):
+    """Start a program, and kill it when the `with` block ends, also if a check in it fails.
+
+    The kill is sudden, as when Linux runs out of memory. The program cannot clean up.
+    """
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                               encoding="utf-8", start_new_session=True)
+    try:
+        yield process
+    finally:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass  # it had already ended
+        process.wait()
+
+
+def wait_for_line(process, text):
+    """Read what a program prints until the text appears. A silent program is killed in time."""
+    timer = threading.Timer(SECONDS_TO_START, process.kill)
+    timer.start()
+    try:
+        if not any(text in line for line in process.stdout):
+            raise RuntimeError(f"The run never printed '{text}'")
+    finally:
+        timer.cancel()
 
 
 def wait_until(condition):
     deadline = time.monotonic() + SECONDS_TO_START
     while not condition():
         assert time.monotonic() < deadline, "the run never came this far"
-
-
-def kill(process):
-    """Kill a run at once, as Linux does when memory runs out. Nothing can clean up."""
-    os.killpg(process.pid, signal.SIGKILL)
-    process.wait()
+        time.sleep(SECONDS_BETWEEN_LOOKS)
 
 
 def show(name, details):
@@ -137,7 +156,7 @@ def show(name, details):
 def rehearse_second_run(tables, before):
     files_before = tables.files_of_other_months()
     result = run_pipeline("--month", MONTH)
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
     assert tables.fingerprint() == before
     files_after = tables.files_of_other_months()
     assert files_before == files_after
@@ -146,27 +165,25 @@ def rehearse_second_run(tables, before):
 
 
 def rehearse_two_runs(tables, before):
-    first = start_pipeline_until("started", "--month", MONTH)
-    try:
+    with killed_at_the_end([*PIPELINE, "--month", MONTH]) as first:
+        wait_for_line(first, "started")
         second = run_pipeline("--month", MONTH)
-    finally:
-        kill(first)
     assert second.returncode != 0 and "Another run is active" in second.stdout
     assert tables.fingerprint() == before
     show("start a second run during the first", "the second one refused to start")
 
 
 def rehearse_killed_run(tables, before):
-    killed = start_pipeline_until("every product keeps its stored category", "--month", MONTH)
     branches = f"SELECT name FROM {NAMESPACE}.events.refs WHERE name = 'work'"
-    wait_until(lambda: not tables.spark.sql(branches).isEmpty())  # it writes to its branch
-    kill(killed)
+    with killed_at_the_end([*PIPELINE, "--month", MONTH]) as run:
+        wait_for_line(run, "every product keeps its stored category")
+        wait_until(lambda: not tables.spark.sql(branches).isEmpty())  # it writes to its branch
     assert "complete" not in tables.last_run()
     assert tables.fingerprint() == before
     assert "readers saw no change" in recover().stdout
     show("kill a run while it writes", "readers see the same rows, and the log has no end")
     result = run_pipeline("--month", MONTH)
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
     assert "complete" in tables.last_run() and tables.fingerprint() == before
     show("run the same command again", "finished, with the same rows")
 
@@ -176,12 +193,12 @@ def rehearse_clean_up(tables, before):
 
     When the kill comes between two files, no lost file is left. So one is added by hand.
     """
-    killed = start_pipeline_until("every product keeps its stored category", "--month", MONTH)
     newest = f"SELECT snapshot_id FROM {NAMESPACE}.events.refs WHERE name = 'work'"
     visible = f"SELECT snapshot_id FROM {NAMESPACE}.events.refs WHERE name = 'main'"
-    wait_until(lambda: len(tables.spark.sql(f"{newest} EXCEPT {visible}").collect()) == 1)
-    hidden = tables.spark.sql(newest).first().snapshot_id  # events are written, orders are not
-    kill(killed)
+    with killed_at_the_end([*PIPELINE, "--month", MONTH]) as run:
+        wait_for_line(run, "every product keeps its stored category")
+        wait_until(lambda: len(tables.spark.sql(f"{newest} EXCEPT {visible}").collect()) == 1)
+        hidden = tables.spark.sql(newest).first().snapshot_id  # events written, orders not yet
     file = Path(tables.spark.sql(
         f"SELECT file_path FROM {NAMESPACE}.events.files LIMIT 1").first()[0].removeprefix("file:"))
     shutil.copy(file, file.with_name(f"lost-{file.name}"))
@@ -191,27 +208,27 @@ def rehearse_clean_up(tables, before):
     show("ask the table's own history", "the new version is hidden: readers never saw it")
     lost = tables.files_of_no_version()
     result = maintain("--after-failure")
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
     assert lost and not tables.files_of_no_version() and tables.fingerprint() == before
     assert tables.spark.sql(f"SELECT 1 FROM {NAMESPACE}.events.snapshots "
                             f"WHERE snapshot_id = {hidden}").isEmpty()
-    show("clean up on the same day", f"{len(lost)} lost files and the hidden version are gone")
+    show("clean up on the same day", f"the hidden version is gone, lost files removed: {len(lost)}")
 
 
 def rehearse_half_published(tables, before):
     versions = f"SELECT * FROM {NAMESPACE}.products.snapshots"
     versions_before = tables.spark.sql(versions).count()
-    killed = start_pipeline_until("every promotion has two results", "--month", MONTH)
-    # Products is the first table to be published.
-    wait_until(lambda: tables.spark.sql(versions).count() > versions_before)
-    kill(killed)
+    with killed_at_the_end([*PIPELINE, "--month", MONTH]) as run:
+        wait_for_line(run, "every promotion has two results")
+        # Products is the first table to be published.
+        wait_until(lambda: tables.spark.sql(versions).count() > versions_before)
     assert "complete" not in tables.last_run(), "the run was too fast to kill"
     assert "STOPPED WHILE PUBLISHING" in recover().stdout
     other = run_pipeline("--month", OTHER_MONTH)
     assert other.returncode != 0 and "stopped while it was publishing" in other.stdout
     show("kill a run while it publishes", "another month is refused, because tables may not match")
     result = run_pipeline("--month", MONTH)
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
     assert tables.fingerprint() == before
     show("run the same command again", "finished, with the same rows")
 
@@ -220,12 +237,13 @@ def rehearse_rollback(tables, before):
     """Publish one wrong number, then return all tables to the good run before it."""
     good_run = tables.newest_run()
     result = run_pipeline("--month", MONTH)  # a newer run, which is then made wrong
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
+    # Only a test does this: the pipeline never changes published rows by hand.
     tables.spark.sql(f"UPDATE {NAMESPACE}.order_lines SET quantity = quantity + 1 "
                      f"WHERE order_id = (SELECT min(order_id) FROM {NAMESPACE}.order_lines)")
     assert tables.fingerprint() != before
     result = recover("--roll-back-to", good_run)
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
     assert tables.fingerprint() == before
     show("roll back to the last good run", "every table has the rows of that run")
     result = recover("--roll-back-to", "no-such-run")
@@ -234,53 +252,67 @@ def rehearse_rollback(tables, before):
 
 
 def rehearse_maintenance(tables, before):
-    """Remove old versions, and check that the run before the last one can still be restored."""
+    """Remove old versions, and check that the run before the last one can still be restored.
+
+    The last run is a full rebuild, because only that moves the tag `before_corrections`.
+    """
     earlier_run = tables.newest_run()
-    result = run_pipeline("--month", MONTH)
-    assert result.returncode == 0, result.stdout[-2000:]
+    earlier_tag = tagged_before_corrections(tables.spark, NAMESPACE)
+    result = run_pipeline()
+    require_success(result)
+    assert tagged_before_corrections(tables.spark, NAMESPACE) != earlier_tag
     files_before = tables.files_of_other_months()
     result = maintain()
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
     assert "complete" in tables.last_run() and tables.fingerprint() == before
     files_after = tables.files_of_other_months()
     assert files_after == files_before, f"{len(files_after - files_before)} files were rewritten"
     show("remove old versions",
          f"same rows, and the same {len(files_after):,} files of other months")
     result = recover("--roll-back-to", earlier_run)
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
     assert tables.fingerprint() == before
-    show("roll back to the run before the last one", "its versions were kept")
+    assert tagged_before_corrections(tables.spark, NAMESPACE) == earlier_tag
+    show("roll back to the run before the last one",
+         "its versions were kept, also the one before the corrections")
 
 
 def rehearse_upgrade(tables, before):
     """Give the practice tables their older form, then upgrade them, and kill the first try.
 
-    If this rehearsal stops halfway, `python run.py upgrade dev` repairs the practice tables.
+    Only the last 90 days get the new layout, so the events then hold files in two layouts.
+    Maintenance must leave those alone (ADR-006).
     """
     events = f"{NAMESPACE}.events"
     tables.spark.sql(f"ALTER TABLE {NAMESPACE}.order_lines DROP COLUMN correction_reason")
     tables.spark.sql(f"ALTER TABLE {events} DROP PARTITION FIELD category")
-    replace_rows(tables.spark.table(events).where(RECENT), events, RECENT)
+    replace_rows(tables.spark.table(events), events, "true")  # every day, split by day only
     older_form = tables.fingerprint()
     assert older_form != before  # the reasons are gone
     result = run_pipeline("--month", MONTH)
-    assert result.returncode != 0 and "Run `upgrade` first" in result.stdout, result.stdout[-2000:]
+    assert result.returncode != 0 and "Run `upgrade` first" in result.stdout, result.stdout[-SHOWN:]
     show("run the pipeline on tables of an older form", "refused: upgrade first")
 
-    killed = subprocess.Popen(UPGRADE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                              start_new_session=True)
     branch = f"SELECT name FROM {events}.refs WHERE name = 'work'"
-    wait_until(lambda: not tables.spark.sql(branch).isEmpty())
-    kill(killed)
+    with killed_at_the_end(UPGRADE):
+        wait_until(lambda: not tables.spark.sql(branch).isEmpty())
     assert "complete" not in tables.last_run()
     assert tables.fingerprint() == older_form  # the new column is there, but still empty
     show("kill an upgrade while it writes", "readers see the same rows")
 
     result = subprocess.run(UPGRADE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             encoding="utf-8")
-    assert result.returncode == 0, result.stdout[-2000:]
+    require_success(result)
     assert "complete" in tables.last_run() and tables.fingerprint() == before
     show("run the upgrade again", "finished, with the rows and reasons of a full rebuild")
+
+    files_before = tables.files_of_other_months()
+    result = maintain()
+    require_success(result)
+    assert "two layouts, so no files were joined" in result.stdout, result.stdout[-SHOWN:]
+    assert tables.files_of_other_months() == files_before and tables.fingerprint() == before
+    show("maintain tables that hold two layouts",
+         f"same rows, and the same {len(files_before):,} files of other months")
 
 
 def rehearse_changed_column(damaged_folder):

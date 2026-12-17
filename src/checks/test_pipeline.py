@@ -1,8 +1,9 @@
-"""Check every cleaning rule, and the corrections, on a few made-up rows.
+"""Check the cleaning rules, the corrections and the promotion results on made-up rows.
 
 Run through `python run.py test`.
 """
 
+import logging
 import tempfile
 import unittest
 from datetime import datetime
@@ -10,12 +11,13 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
-from pyspark.sql import SparkSession
+from pyspark.sql import Row, SparkSession
 
 from pipeline import checks, corrections, extract, promotions
 from pipeline.config import PipelineError, Scope
 from pipeline.contracts import CLICKSTREAM, CORRECTIONS, ORDERS, PRODUCTS, spark_schema
 from pipeline.transform import clean_events, clean_order_lines
+from reporting.break_even import count_paid
 
 OLD_FILE = "clickstream/year=2024/month=11/part-00000.parquet"
 NEW_FILE = "clickstream/ingest_date=2026-02-10/part-00000.parquet"
@@ -33,11 +35,18 @@ def moment(text):
 class SparkTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.spark = (SparkSession.builder.appName("test_transform")
+        cls.spark = (SparkSession.builder.appName("test_pipeline")
                      .config("spark.sql.session.timeZone", "UTC")
                      .config("spark.sql.shuffle.partitions", 2)
                      .config("spark.eventLog.enabled", False).getOrCreate())
         cls.spark.sparkContext.setLogLevel("ERROR")
+
+    def silence_spark(self):
+        """Hide what Java and Python log about an error that a test expects."""
+        logging.disable(logging.ERROR)
+        self.addCleanup(logging.disable, logging.NOTSET)
+        self.spark.sparkContext.setLogLevel("OFF")
+        self.addCleanup(self.spark.sparkContext.setLogLevel, "ERROR")
 
 
 class CleaningTest(SparkTest):
@@ -151,6 +160,11 @@ class CleaningTest(SparkTest):
         self.assertEqual(self.clean_one_line().customer_id, 42)
         self.assertEqual(self.clean_one_line(customer_id="42").customer_id, 42)
 
+    def test_a_customer_text_that_is_no_number_stops_the_run(self):
+        self.silence_spark()
+        with self.assertRaisesRegex(Exception, "CAST_INVALID_INPUT"):
+            self.clean_one_line(customer_id="X0000042")
+
     def test_a_gift_is_marked_and_has_no_promotion_code(self):
         gift = self.clean_one_line(promo_code="FREEGIFT", unit_price_ghs=Decimal(0),
                                    discount_ghs=Decimal(0))
@@ -238,6 +252,28 @@ class MisplacedFilesTest(unittest.TestCase):
                 Path(folder, name).unlink()
 
 
+class UnreadableFilesTest(SparkTest):
+    """Every file is missing, damaged, or holds a value of another type."""
+
+    def assert_refused(self, read, name, content):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, name).parent.mkdir()
+            if content is not None:
+                Path(folder, name).write_text(content, encoding="utf-8")
+            with self.assertRaisesRegex(PipelineError, "cannot be read"):
+                read(self.spark, Path(folder))
+
+    def test_an_unreadable_catalogue_stops_the_run(self):
+        for content in (None, "not a Parquet file"):
+            self.assert_refused(extract.read_products, extract.PRODUCTS_FILE, content)
+
+    def test_an_unreadable_list_of_corrections_stops_the_run(self):
+        self.silence_spark()
+        header = ",".join(CORRECTIONS)
+        for content in (None, f"{header}\no1,one,25.00,price match,2026-09-18\n"):
+            self.assert_refused(extract.read_corrections, extract.CORRECTIONS_FILE, content)
+
+
 class CorrectionsTest(SparkTest):
     """One order line with a discount of 30, and the corrections Finance sends for it."""
 
@@ -322,6 +358,15 @@ class CalendarTest(SparkTest):
                              promotion)
 
 
+class EmptyValuesTest(SparkTest):
+    def test_a_small_file_with_an_empty_value_is_found(self):
+        columns = spark_schema(CORRECTIONS)
+        day = moment("2026-09-18").date()
+        for problems, reason in ((0, "price match"), (1, None), (1, "  ")):
+            rows = self.spark.createDataFrame([("o1", 1, Decimal(25), reason, day)], columns)
+            self.assertEqual(checks.count_rows_with_an_empty_value(rows), problems, reason)
+
+
 class ComparableDaysTest(unittest.TestCase):
     def test_every_day_of_a_comparable_period_is_ordinary(self):
         """A sale over midnight is not compared with a night whose second day had a sale."""
@@ -339,6 +384,60 @@ class ComparableDaysTest(unittest.TestCase):
             "2026-03-31", "2026-04-01", "2026-02-24", "2026-02-25")})
 
 
+class MeasureTest(SparkTest):
+    """A phone sale of two hours, compared with the same hours on four ordinary Tuesdays."""
+
+    def test_only_the_right_rows_count_for_a_promotion(self):
+        phones, food, ordinary_days = "Electronics", "Groceries", 4
+        during, at_the_end = "2026-03-17 18:30", "2026-03-17 20:00"
+        ordinary_day, busy_buyer = "2026-03-10 18:30", 99
+        events = [  # customer, category, price, time
+            (1, phones, "900.00", during), (None, phones, "900.00", during),
+            (1, food, "10.00", during), (1, phones, "0.00", during),  # a gift
+            (1, phones, "900.00", at_the_end), (busy_buyer, phones, "900.00", during),
+            (1, phones, "900.00", ordinary_day)]
+        self.spark.createDataFrame(
+            [("view", customer, category, Decimal(price), moment(time))
+             for customer, category, price, time in events],
+            "event_type STRING, customer_id BIGINT, category STRING, price_ghs DECIMAL(12,2), "
+            "event_ts TIMESTAMP").createOrReplaceTempView("test_events")
+        lines = [  # order, customer, category, quantity, net amount, code, status, gift, time
+            ("o1", 1, phones, 1, "720.00", "SALE", "delivered", False, during),
+            ("o1", 1, food, 1, "10.00", None, "delivered", False, during),
+            ("o2", 2, phones, 1, "900.00", None, "delivered", False, during),
+            ("o3", 2, phones, 1, "900.00", None, "cancelled", False, during),
+            ("o4", 2, phones, 1, "0.00", None, "delivered", True, during),
+            ("o5", busy_buyer, phones, promotions.LARGE_QUANTITY, "18000.00", None, "delivered",
+             False, during),
+            ("o6", 3, phones, 1, "900.00", None, "delivered", False, ordinary_day)]
+        self.spark.createDataFrame(
+            [(order, customer, category, quantity, Decimal(net),
+              Decimal(180 if code else 0), code, status, is_gift, moment(time))
+             for order, customer, category, quantity, net, code, status, is_gift, time in lines],
+            "order_id STRING, customer_id BIGINT, category STRING, quantity INT, "
+            "net_amount_ghs DECIMAL(12,2), discount_ghs DECIMAL(12,2), promo_code STRING, "
+            "status STRING, is_gift BOOLEAN, ordered_at TIMESTAMP"
+        ).createOrReplaceTempView("test_lines")
+        windows = promotions.time_windows([SimpleNamespace(
+            promo_code="SALE", category=phones, starts_at=moment("2026-03-17 18:00"),
+            ends_at=moment(at_the_end))])
+        results = {row.scope: row for row in promotions.measure_promotions(
+            self.spark, windows, "test_events", "test_lines").collect()}
+
+        self.assertEqual(results.keys(), {"category", "shop"})
+        # Category: o1 (720) + o2 (900) = 1,620. Shop: the same + the food of o1 (10) = 1,630.
+        for scope, views, revenue in (("category", 2, 1620), ("shop", 3, 1630)):
+            result = results[scope]
+            self.assertEqual((result.views, result.orders, result.net_revenue_ghs),
+                             (views, 2, revenue), scope)
+            self.assertEqual((result.comparable_days, result.ordinary_net_revenue_ghs),
+                             (ordinary_days, Decimal(900) / ordinary_days))
+            self.assertEqual(result.discount_ghs, 180)
+            self.assertEqual(result.large_account_revenue_ghs, 18000)
+        self.assertEqual(results["category"].lines_without_code, 1)
+        self.assertEqual(results["shop"].lines_without_code, 2)
+
+
 class ScopeTest(unittest.TestCase):
     def test_a_month_ends_where_the_next_begins(self):
         december = Scope.one_month("2025-12")
@@ -349,6 +448,19 @@ class ScopeTest(unittest.TestCase):
         for text in ("2024-09", "2026-10", "2026-13", "February"):
             with self.assertRaises(PipelineError):
                 Scope.one_month(text)
+
+
+class BreakEvenTest(unittest.TestCase):
+    def test_a_promotion_paid_if_its_extra_revenue_is_above_the_cost_of_its_extra_goods(self):
+        # Extra goods at full price: 60 + 40 = 100. So it pays while goods cost less than 60%,
+        # or less than 40% if hidden discounts of 20 are taken off its revenue.
+        gain = Row(extra=Decimal(60), discount=Decimal(40), hidden=Decimal(20))
+        # This one sold fewer goods than an ordinary day: -30 + 10 = -20. It never pays.
+        loss = Row(extra=Decimal(-30), discount=Decimal(10), hidden=Decimal(0))
+        for cost, hidden_too, paid in (("0.3", True, 1), ("0.4", True, 0), ("0.5", False, 1),
+                                       ("0.6", False, 0), ("0.9", False, 0)):
+            self.assertEqual(count_paid([gain, loss], Decimal(cost), "extra", "discount",
+                                        hidden_too), paid, (cost, hidden_too))
 
 
 if __name__ == "__main__":

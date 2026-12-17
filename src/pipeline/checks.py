@@ -66,6 +66,16 @@ def count_repeated_keys(rows, *key):
     return rows.groupBy(*key).count().where("count > 1").count()
 
 
+def count_rows_with_an_empty_value(rows):
+    """Count rows of a small file that lack a value. Every column of those files is required.
+
+    Without this check, the run would only stop when it replaces the table, and the tables
+    before it would already be published.
+    """
+    empty = [f"coalesce(trim(CAST({column} AS STRING)), '') = ''" for column in rows.columns]
+    return rows.where(" OR ".join(empty)).count()
+
+
 def count_bad_promotions(promotions, products):
     """Count promotions that end before they start, or name an unknown category or product.
 

@@ -83,11 +83,14 @@ class Run:
         self.products = extract.read_products(self.spark, self.raw_folder).cache()
         self.promotions = (
             extract.read_promotions(self.spark, self.raw_folder)
-            .withColumnsRenamed({"starts_at_local": "starts_at", "ends_at_local": "ends_at"})
-            .cache())
+            .withColumnsRenamed({"starts_at_local": "starts_at", "ends_at_local": "ends_at"}))
+        self.raw_corrections = extract.read_corrections(self.spark, self.raw_folder)
+        for name, rows in {"catalogue": self.products, "calendar": self.promotions,
+                           "list of corrections": self.raw_corrections}.items():
+            self.log.check("extract", f"no value is empty in the {name}",
+                           checks.count_rows_with_an_empty_value(rows))
         self.log.check("extract", "every promotion names a known category and product",
                        checks.count_bad_promotions(self.promotions, self.products))
-        self.raw_corrections = extract.read_corrections(self.spark, self.raw_folder).cache()
         self.log.check("extract", "no product is listed twice",
                        checks.count_repeated_keys(self.products, "product_id"))
         self.log.check("extract", "no promotion is listed twice",
@@ -228,7 +231,7 @@ class Run:
         for name, rows in small_tables.items():
             load.replace_rows(rows, self.table(name), "true")
         if self.scope.is_full:
-            load.tag_before_corrections(self.spark, self.namespace,
+            load.tag_before_corrections(self.spark, self.namespace, self.log,
                                         self.version_before_corrections)
         load.publish_branches(self.spark, self.namespace)
         for name in (*small_tables, *load.BRANCHED):

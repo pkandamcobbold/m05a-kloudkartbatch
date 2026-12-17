@@ -99,11 +99,12 @@ def describe_new_form(spark, namespace):
 
 def upgrade(spark, namespace):
     """Change the branches, check them, and only then show them to readers."""
-    if not spark.catalog.tableExists(f"{namespace}.run_log"):
-        raise PipelineError("There are no tables yet. Run `rebuild` first.")
+    load.require_tables(spark, namespace)
     log = RunLog(spark, namespace)
     last = log.last_published()
-    if not last or not last.is_complete and last.scope != "upgrade":
+    if not last:
+        raise PipelineError("There are no finished tables yet. Run `rebuild` first.")
+    if not last.is_complete and last.scope != "upgrade":
         raise PipelineError("The last run did not finish publishing. Run that one again first.")
     log.add("run", STARTED, message="upgrade")
     log.end_stage()

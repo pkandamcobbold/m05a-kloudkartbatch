@@ -10,15 +10,21 @@ of the extra goods. The exports hold no costs, so the sum is turned around:
 
 If goods cost less than this share of their full price, the promotion paid. Finance knows
 the real share.
+
+The last table asks the same for the whole shop, because a promotion can gain in its own
+category while the rest of the shop sells less.
 """
+
+from decimal import Decimal
 
 from pyspark.sql import SparkSession
 
+from pipeline.load import require_tables
 from pipeline.promotions import EVERY_CATEGORY, LARGE_QUANTITY
 
 TABLES = "lake.kk"
 # Shares of the full price that the goods might cost, to show how many promotions would pay.
-POSSIBLE_COSTS = (0.5, 0.6, 0.7, 0.8, 0.9)
+POSSIBLE_COSTS = [Decimal(share) for share in ("0.5", "0.6", "0.7", "0.8", "0.9")]
 
 # On ordinary days nothing is discounted, so their revenue is also their value at full price.
 # "Hidden" discounts are those that shoppers may have had on lines without a code (F-06).
@@ -38,7 +44,8 @@ results AS (
     SELECT p.promo_code, p.promo_name, p.category, p.discount_pct, p.starts_at,
            r.net_revenue_ghs AS revenue, r.ordinary_net_revenue_ghs AS ordinary,
            r.discount_ghs AS discount, coalesce(h.hidden_ghs, 0) AS hidden,
-           s.net_revenue_ghs - s.ordinary_net_revenue_ghs AS shop_extra
+           s.net_revenue_ghs - s.ordinary_net_revenue_ghs AS shop_extra,
+           s.discount_ghs AS shop_discount
     FROM {TABLES}.promotions AS p
     JOIN {TABLES}.promo_performance AS r ON r.promo_code = p.promo_code AND r.scope = 'category'
     JOIN {TABLES}.promo_performance AS s ON s.promo_code = p.promo_code AND s.scope = 'shop'
@@ -59,10 +66,27 @@ def describe(row):
     return f"{row.break_even:>6.0%}{max(row.lowest, 0):>9.0%}"
 
 
+def count_paid(rows, cost, extra, discount, hidden_too):
+    """Count the promotions whose extra revenue is larger than the cost of their extra goods.
+
+    `extra` and `discount` name the columns of one category or of the whole shop. With
+    `hidden_too`, shoppers on lines without a code are assumed to have had the discount.
+    The revenue is compared with the cost, not turned into a share, because the whole shop
+    can sell fewer goods than on an ordinary day.
+    """
+    paid = 0
+    for row in rows:
+        extra_goods = row[extra] + row[discount]
+        revenue = row[extra] - (row.hidden if hidden_too else 0)
+        paid += revenue > cost * extra_goods
+    return paid
+
+
 def main():
     spark = (SparkSession.builder.appName("break_even")
              .config("spark.sql.session.timeZone", "UTC").getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
+    require_tables(spark, TABLES)
     rows = spark.sql(QUERY).collect()
     print("Each promotion in its own category, compared with the same hours on ordinary days.")
     print("Money in thousands of GHS. 'Shop' is the extra revenue of the whole shop.")
@@ -80,10 +104,12 @@ def main():
 
     print(f"\n{'If goods cost this share of the full price':<52}"
           + "".join(f"{cost:>7.0%}" for cost in POSSIBLE_COSTS))
-    for label, column in (("promotions that paid", "break_even"),
-                          ("the same, if the lines without a code were cheaper", "lowest")):
-        paid = [sum(row.extra_goods > 0 and row[column] > cost for row in rows)
-                for cost in POSSIBLE_COSTS]
+    for label, extra, discount, hidden_too in (
+            ("own category: promotions that paid", "extra_revenue", "discount", False),
+            ("  if lines without a code were cheaper too", "extra_revenue", "discount", True),
+            ("whole shop: promotions that paid", "shop_extra", "shop_discount", False),
+            ("  if lines without a code were cheaper too", "shop_extra", "shop_discount", True)):
+        paid = [count_paid(rows, cost, extra, discount, hidden_too) for cost in POSSIBLE_COSTS]
         print(f"{label:<52}" + "".join(f"{count:>7}" for count in paid))
     print(f"\n{len(rows)} promotions, of which "
           f"{sum(row.extra_revenue > 0 for row in rows)} raised the revenue of their category and "

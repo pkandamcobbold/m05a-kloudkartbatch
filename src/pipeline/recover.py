@@ -10,6 +10,7 @@ import sys
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
+from pipeline import load
 from pipeline.config import NAMESPACES, PipelineError
 from pipeline.contracts import TABLES
 from pipeline.run_log import (COMPLETE, NEW_VERSION, PUBLISHING, STARTED, RunLog,
@@ -39,6 +40,8 @@ def show_runs(spark, namespace):
     for run in runs:
         if run.complete:
             result = "complete"
+        elif run.last_stage == "reconcile":
+            result = "PUBLISHED, BUT THE LAST COUNT FAILED: do not rely on the tables"
         elif run.published:
             result = "STOPPED WHILE PUBLISHING: tables may not match"
         else:
@@ -70,7 +73,7 @@ def show_versions(spark, namespace):
                        CAST(summary['total-records'] AS BIGINT) AS rows,
                        CASE WHEN array_contains(names, 'main') THEN 'yes, now'
                             WHEN since IS NOT NULL
-                                THEN 'earlier, from ' || date_format(since, 'HH:mm:ss')
+                                THEN 'earlier, from ' || date_format(since, 'yyyy-MM-dd HH:mm:ss')
                             ELSE 'never' END AS seen,
                        array_join(array_remove(names, 'main'), ', ') AS other_names
                 FROM {table}.snapshots LEFT JOIN shown USING (snapshot_id)
@@ -82,34 +85,49 @@ def show_versions(spark, namespace):
 
 
 def versions_left_by(spark, namespace, run_id):
-    """Return {table: version} of a complete run, after checking that all still exist."""
+    """Return {table: version} of a complete run, and the version its tag showed.
+
+    Stops if maintenance has removed one of them.
+    """
     rows = spark.table(f"{namespace}.run_log").where(F.col("run_id") == run_id).collect()
     versions = {row.rule.removeprefix(NEW_VERSION): row.snapshot_id
                 for row in rows if row.rule.startswith(NEW_VERSION)}
     if not versions or COMPLETE not in {row.rule for row in rows}:
         raise PipelineError(f"{run_id} is not a complete run that wrote tables. `runs` lists them.")
-    gone = [name for name, version in versions.items()
+    before_corrections = load.before_corrections_after(spark, namespace, run_id)
+    needed = [(name, name, version) for name, version in versions.items()]
+    needed.append(("order_lines before the corrections", "order_lines", before_corrections))
+    gone = [what for what, name, version in needed
             if spark.table(f"{namespace}.{name}.snapshots")
             .where(F.col("snapshot_id") == version).isEmpty()]
     if gone:
         raise PipelineError(f"The versions of {run_id} were removed by maintenance "
                             f"({', '.join(gone)}). Do a full rebuild instead.")
-    return versions
+    return versions, before_corrections
 
 
 def roll_back(spark, namespace, run_id):
-    """Point every table at its older version. No data is read or removed."""
-    versions = versions_left_by(spark, namespace, run_id)
+    """Point every table, and the tag before the corrections, at its older version.
+
+    No data is read or removed. If this stops halfway, `runs` shows that tables may not match,
+    and the same command run again finishes the job.
+    """
+    versions, before_corrections = versions_left_by(spark, namespace, run_id)
     log = RunLog(spark, namespace)
     log.add("run", STARTED, message=f"roll back to {run_id}")
     log.add("publish", PUBLISHING)
     log.end_stage()
-    for name, version in versions.items():
-        spark.sql("CALL lake.system.set_current_snapshot("
-                  f"'{namespace.removeprefix('lake.')}.{name}', {version})")
-        log.add("publish", f"{NEW_VERSION}{name}", snapshot_id=version)
-    log.add("run", COMPLETE)
-    log.end_stage()
+    try:
+        load.tag_before_corrections(spark, namespace, log, before_corrections)
+        for name, version in versions.items():
+            spark.sql("CALL lake.system.set_current_snapshot("
+                      f"'{namespace.removeprefix('lake.')}.{name}', {version})")
+            log.add("publish", f"{NEW_VERSION}{name}", snapshot_id=version)
+        log.add("run", COMPLETE)
+        log.end_stage()
+    except BaseException as error:  # also Ctrl+C, so that the log says why it ended
+        log.fail(error)
+        raise
 
 
 def main():
@@ -123,6 +141,7 @@ def main():
              .config("spark.sql.session.timeZone", "UTC").getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
     try:
+        load.require_tables(spark, namespace)
         if arguments.roll_back_to:
             with only_one_run():
                 roll_back(spark, namespace, arguments.roll_back_to)

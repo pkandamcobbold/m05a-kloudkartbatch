@@ -8,6 +8,8 @@ from pipeline.contracts import TABLES
 BRANCH = "work"
 BRANCHED = ("events", "order_lines", "quarantine")
 BEFORE_CORRECTIONS = "before_corrections"
+# The run log's rule for the version that the tag above showed until it was moved.
+REPLACED = "replace the version before the corrections"
 
 
 def create_tables(spark, namespace):
@@ -22,6 +24,11 @@ def create_tables(spark, namespace):
         if table.sorted_by:
             spark.sql(f"ALTER TABLE {namespace}.{name} "
                       f"WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY {table.sorted_by}")
+
+
+def require_tables(spark, namespace):
+    if not spark.catalog.tableExists(f"{namespace}.run_log"):
+        raise PipelineError("There are no tables yet. Run `rebuild` first.")
 
 
 def columns_of(spark, table):
@@ -88,7 +95,35 @@ def files_outside(spark, table, reference, scope, time_column):
         f"WHERE NOT ({scope.condition(first)}) OR NOT ({scope.condition(last)})").collect()}
 
 
-def tag_before_corrections(spark, namespace, version):
+def tagged_before_corrections(spark, namespace):
+    """Return the version that the tag shows now, or None before the first full rebuild."""
+    tag = spark.sql(f"SELECT snapshot_id FROM {namespace}.order_lines.refs "
+                    f"WHERE name = '{BEFORE_CORRECTIONS}'").first()
+    return tag.snapshot_id if tag else None
+
+
+def before_corrections_after(spark, namespace, run_id):
+    """Return the version that the tag showed when a run ended.
+
+    That is the version which the first later move replaced. Without a later move, it is the
+    one that the tag still shows.
+    """
+    log = f"{namespace}.run_log"
+    replaced = spark.sql(f"""
+        SELECT snapshot_id FROM {log} WHERE rule = '{REPLACED}' AND logged_at >
+            (SELECT max(logged_at) FROM {log} WHERE run_id = '{run_id}')
+        ORDER BY logged_at LIMIT 1""").first()
+    return replaced.snapshot_id if replaced else tagged_before_corrections(spark, namespace)
+
+
+def tag_before_corrections(spark, namespace, log, version):
+    """Move the tag. The log first notes the version it showed, so a rollback can return it."""
+    shown = tagged_before_corrections(spark, namespace)
+    if shown == version:
+        return
+    if shown:
+        log.add("publish", REPLACED, snapshot_id=shown)
+        log.end_stage()
     spark.sql(f"ALTER TABLE {namespace}.order_lines CREATE OR REPLACE TAG "
               f"{BEFORE_CORRECTIONS} AS OF VERSION {version}")
 

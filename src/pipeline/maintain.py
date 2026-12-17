@@ -14,10 +14,12 @@ from pathlib import Path
 from typing import NamedTuple
 
 from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
 
 from pipeline.config import NAMESPACES, PipelineError
 from pipeline.contracts import TABLES
-from pipeline.load import BRANCH
+from pipeline.load import (BRANCH, before_corrections_after, require_tables,
+                           tagged_before_corrections)
 from pipeline.run_log import COMPLETE, NEW_VERSION, STARTED, RunLog, only_one_run
 
 WAREHOUSE = Path("/home/jovyan/lake/warehouse")
@@ -46,14 +48,19 @@ def measure(spark, namespace, name):
 
 
 def oldest_version_to_keep(spark, namespace, name, now):
-    """Return when the oldest version was made that one of the last complete runs left."""
-    versions = spark.sql(f"""
-        SELECT new.snapshot_id FROM {namespace}.run_log AS new
+    """Return when the oldest version was made that a rollback to the last runs needs."""
+    runs = spark.sql(f"""
+        SELECT new.run_id, new.snapshot_id FROM {namespace}.run_log AS new
         LEFT SEMI JOIN {namespace}.run_log AS ended
             ON new.run_id = ended.run_id AND ended.rule = '{COMPLETE}'
         WHERE new.rule = '{NEW_VERSION}{name}'
-        ORDER BY new.logged_at DESC LIMIT {KEEP_RUNS}""")
-    made = (spark.table(f"{namespace}.{name}.snapshots").join(versions, "snapshot_id", "left_semi")
+        ORDER BY new.logged_at DESC LIMIT {KEEP_RUNS}""").collect()
+    versions = {run.snapshot_id for run in runs}
+    if name == "order_lines":
+        # The tag protects the version it shows now, but not the one it showed a run earlier.
+        versions |= ({before_corrections_after(spark, namespace, run.run_id) for run in runs}
+                     - {tagged_before_corrections(spark, namespace)})
+    made = (spark.table(f"{namespace}.{name}.snapshots").where(F.col("snapshot_id").isin(versions))
             .agg({"committed_at": "min"}).first()[0])
     return made or now  # nobody returns the run log itself to an older version
 
@@ -141,8 +148,7 @@ def main():
             spark = (SparkSession.builder.appName(f"maintain {dataset}")
                      .config("spark.sql.session.timeZone", "UTC").getOrCreate())
             spark.sparkContext.setLogLevel("ERROR")
-            if not spark.catalog.tableExists(f"{namespace}.run_log"):
-                raise PipelineError("There are no tables yet. Run `rebuild` first.")
+            require_tables(spark, namespace)
             log = RunLog(spark, namespace)
             log.add("run", STARTED, message=what)
             log.end_stage()

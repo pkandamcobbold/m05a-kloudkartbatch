@@ -7,7 +7,9 @@ Commands:
   generate dev      create the practice data, about 2% of the real volume
   generate history  create the full two-year history
   rebuild DATASET   run the whole pipeline: raw exports to clean, published tables
-  month YYYY-MM     process one month again, and leave the files of the others alone
+  month YYYY-MM [DATASET]
+                    process one month again, and leave the files of the others alone.
+                    Without a dataset, this is the full history
   upgrade DATASET   bring tables of an older version of this code up to date, without a rebuild
   clean-up DATASET  remove at once what a killed run left behind
   maintain DATASET  join small files and remove old versions of the clean tables
@@ -45,6 +47,7 @@ Commands:
   fix-impact        undo one fix at a time, and measure what it does to the promotions
   comparison-trial  find out which ordinary days a promotion should be compared with
   correction-trial  try how corrections are applied, published and kept, on three rows
+  clean-clone       prove that a fresh copy of the last commit works from nothing
 
 Every command adds one line to logs/run.log: when it started (GMT), how long it
 took and how it ended.
@@ -56,6 +59,8 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+from check_clean_clone import check_clean_clone
 
 PROJECT_FOLDER = Path(__file__).resolve().parent
 COMPOSE_FILE = PROJECT_FOLDER / "environment" / "docker-compose.yml"
@@ -181,7 +186,7 @@ def pipeline_command(arguments):
         spark_submit(f"rollback_{dataset}", "pipeline/recover.py", "--dataset", dataset,
                      "--roll-back-to", arguments.run_id)
     elif name == "test":
-        spark_submit("test", "checks/test_transform.py")
+        spark_submit("test", "checks/test_pipeline.py")
     elif name == "rehearse":
         spark_submit("rehearse", "--driver-memory", "1g", "checks/rehearse_failures.py")
     elif name == "fix-impact":
@@ -224,7 +229,8 @@ def spark_report(dataset):
     report_csv = new_report("spark", dataset)
     compose_to_evidence(
         f"spark_{dataset}.txt",
-        "exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+        "exec", "-T", "--workdir", "/home/jovyan/work",
+        "--env", "PYTHONPATH=/home/jovyan/work", "spark",
         "python", "experiments/measure_command.py",
         "spark-submit", "experiments/spark_promo_report.py",
         "--data", f"/home/jovyan/data/{dataset}", "--out", report_csv,
@@ -313,8 +319,17 @@ def correction_trial():
                         "spark-submit", "experiments/correction_trial.py")
 
 
+def clean_clone():
+    summary = "\n".join(check_clean_clone()) + "\n"
+    print(summary)
+    (EVIDENCE_FOLDER / "clean_clone.txt").write_text(summary, encoding="utf-8", newline="\n")
+
+
 def new_report(engine, dataset):
-    """Return the report's file name, after removing an earlier report and its comparisons."""
+    """Return the report's file name, after removing an earlier report and its comparisons.
+
+    They go first, because a comparison that stays would describe a report that no longer exists.
+    """
     report_csv = f"{engine}_report_{dataset}.csv"
     (CODE_FOLDER / report_csv).unlink(missing_ok=True)
     for comparison in EVIDENCE_FOLDER.glob(f"{engine}_vs_*_{dataset}.txt"):
@@ -397,6 +412,7 @@ def main():
     commands.add_parser("fix-impact", help="measure what each fix does to the results")
     commands.add_parser("comparison-trial", help="test how to choose comparable ordinary days")
     commands.add_parser("correction-trial", help="try how corrections are applied and kept")
+    commands.add_parser("clean-clone", help="prove that a fresh copy works from nothing")
     arguments = parser.parse_args()
 
     started_at = datetime.now(timezone.utc)
@@ -429,6 +445,8 @@ def main():
             comparison_trial()
         elif arguments.command == "correction-trial":
             correction_trial()
+        elif arguments.command == "clean-clone":
+            clean_clone()
         outcome = "ok"
     except SystemExit as failure:
         # The code is a number from docker, or a message from this script.
