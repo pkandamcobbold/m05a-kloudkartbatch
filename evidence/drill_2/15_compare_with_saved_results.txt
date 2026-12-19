@@ -1,0 +1,4 @@
+Nana's figures after the recovery compared with evidence/promotion_results.txt, from --- output to --- measurement
+Captured 2026-12-19 21:15:40 GMT
+No difference.
+Exit code 0

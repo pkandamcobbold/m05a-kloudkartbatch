@@ -1,0 +1,52 @@
+$ python run.py versions history
+Captured 2026-12-19 21:15:22 GMT
+Command      spark-submit pipeline/recover.py --dataset history --versions
+Started      2026-12-19 21:15:22 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+made (GMT)           version              change      files added  removed         rows  seen by readers
+events
+2026-12-19 20:59:14  779831008124803943   overwrite           150      150  107,493,310  yes, now
+2026-12-19 20:38:02  4846466103476038886  overwrite           150      150  107,493,310  earlier, from 2026-12-19 20:39:18
+2026-12-19 20:22:47  7927109452092821235  overwrite           150      150  107,493,310  earlier, from 2026-12-19 20:23:44
+2026-12-19 19:16:41  5294994133958878237  overwrite           150      150  107,493,310  earlier, from 2026-12-19 19:17:38
+order_lines
+2026-12-19 20:59:17  2749885239667790784  overwrite             1        1    5,089,479  yes, now
+2026-12-19 20:38:07  7530291177320240775  overwrite             1        1    5,089,479  earlier, from 2026-12-19 20:39:18
+2026-12-19 20:22:51  7171104494331250244  overwrite             1        1    5,089,479  earlier, from 2026-12-19 20:23:45
+2026-12-19 19:16:45  8428304476750748358  overwrite             1        1    5,089,479  earlier, from 2026-12-19 19:17:38
+products
+2026-12-19 21:00:11  2597323516051154923  overwrite             1        1        1,200  yes, now
+2026-12-19 20:39:18  2139995289195042255  overwrite             1        1        1,200  earlier, from 2026-12-19 20:39:18
+2026-12-19 20:23:44  2328098105631699279  overwrite             1        1        1,200  earlier, from 2026-12-19 20:23:44
+2026-12-19 19:17:38  2602439993122300122  overwrite             1        1        1,200  earlier, from 2026-12-19 19:17:38
+promotions
+2026-12-19 21:00:12  3206374460671750757  overwrite             1        1           74  yes, now
+2026-12-19 20:39:18  7042903657764555940  overwrite             1        1           74  earlier, from 2026-12-19 20:39:18
+2026-12-19 20:23:44  6583814255638176078  overwrite             1        1           74  earlier, from 2026-12-19 20:23:44
+2026-12-19 19:17:38  3001726371931534109  overwrite             1        1           74  earlier, from 2026-12-19 19:17:38
+corrections
+2026-12-19 21:00:12  7121756017960893651  overwrite             1        1        1,884  yes, now
+2026-12-19 20:39:18  7642893705607282455  overwrite             1        1        1,884  earlier, from 2026-12-19 20:39:18
+2026-12-19 20:23:44  3094248428133604447  overwrite             1        1        1,884  earlier, from 2026-12-19 20:23:44
+2026-12-19 19:17:38  4701415495799005818  overwrite             1        1        1,884  earlier, from 2026-12-19 19:17:38
+promo_performance
+2026-12-19 21:00:12  1611099363743135691  overwrite             1        1          148  yes, now
+2026-12-19 20:39:18  1064704947940907587  overwrite             1        1          148  earlier, from 2026-12-19 20:39:18
+2026-12-19 20:23:44  2801425165754550143  overwrite             1        1          148  earlier, from 2026-12-19 20:23:44
+2026-12-19 19:17:38  3633103079423523578  overwrite             1        1          148  earlier, from 2026-12-19 19:17:38
+quarantine
+2026-12-19 20:59:31  2724113762466437263  append                1        0      650,896  yes, now
+2026-12-19 20:59:17  6421780980037528260  delete                0        1      650,889  never
+2026-12-19 20:38:26  1105132359812123415  append                1        0      650,896  earlier, from 2026-12-19 20:39:18
+2026-12-19 20:38:08  1982777024794259371  overwrite             1        2      650,889  never
+run_log
+2026-12-19 21:00:14  6287263915121348701  append                1        0        4,981  yes, now
+2026-12-19 21:00:13  7492625383926055563  append                1        0        4,980  earlier, from 2026-12-19 21:00:13
+2026-12-19 21:00:13  170443947842616920   append                1        0        4,978  earlier, from 2026-12-19 21:00:13
+2026-12-19 21:00:11  2224065121913031222  append                1        0        4,971  earlier, from 2026-12-19 21:00:11
+--- measurement
+Result       finished
+Time         16.8 s
+Peak memory  881 MiB
+Exit code 0

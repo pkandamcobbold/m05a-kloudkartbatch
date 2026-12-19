@@ -1,0 +1,35 @@
+$ docker compose -f environment/docker-compose.yml exec -T spark sh -c 'cd /home/jovyan/data && ls -l history/orders set_aside/orders && cat set_aside/README.txt'
+Captured 2026-12-19 21:15:40 GMT
+history/orders:
+total 100
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:08 export_date=2024-11-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:08 export_date=2024-12-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:08 export_date=2025-01-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:08 export_date=2025-02-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:09 export_date=2025-03-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:09 export_date=2025-04-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:09 export_date=2025-05-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:09 export_date=2025-06-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:09 export_date=2025-07-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:09 export_date=2025-08-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:09 export_date=2025-09-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:09 export_date=2025-10-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:10 export_date=2025-11-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:10 export_date=2025-12-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:10 export_date=2026-01-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:10 export_date=2026-01-05
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:10 export_date=2026-02-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:10 export_date=2026-03-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:10 export_date=2026-04-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:11 export_date=2026-05-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:11 export_date=2026-06-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:11 export_date=2026-07-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:11 export_date=2026-08-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:11 export_date=2026-09-02
+dr-xr-xr-x 2 jovyan users 4096 Dec 15 09:11 export_date=2026-10-02
+
+set_aside/orders:
+total 4
+dr-xr-xr-x 2 jovyan users 4096 Dec 19 20:56 export_date=2026-12-19
+2026-12-19 orders/export_date=2026-12-19 set aside: drill 2, discount_ghs renamed to discount
+Exit code 0

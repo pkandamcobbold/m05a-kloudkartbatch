@@ -335,10 +335,13 @@ m05a-kloudkartbatch/
     recovery.md                 what to do when a run fails
   drills/                       scripts that cause an incident on purpose
     drill_1.sh                  drill 1: kills a month run while it writes, then recovers it
+    drill_2.sh                  drill 2: drops an export with a changed column, then recovers
   postmortems/                  one report per incident
     README.md                   what a report must contain, and the list of reports
     2026-12-19-killed-month-run.md
                                 drill 1: a run killed while it wrote, and the recovery
+    2026-12-19-changed-column.md
+                                drill 2: a new export with a renamed column
   src/                          code that runs inside the container
     requirements.txt            packages added to the image, with exact versions
     pipeline/                   the pipeline itself
@@ -441,6 +444,27 @@ m05a-kloudkartbatch/
       first_try/                the first try: the same file names, but
                                 08_runs_with_new_message.txt in place of
                                 08_files_written_before_the_kill.txt
+    drill_2/                    every screen of drill 2, numbered in the order it was taken
+      01_runs_before.txt        the runs before the drill
+      02_versions_before.txt    the versions of every table before the drill
+      03_promotion_results_before.txt
+                                Nana's figures before the drill
+      04_new_export.txt         the new export and its changed column
+      05_month_run.txt          the run that stopped, with its message
+      06_runs_after.txt         runbook section 1: the run list
+      07_versions_after.txt     the tables' own history: no new version of a curated table
+      08_set_aside_first_attempt.txt
+                                the first command to move the export aside: refused
+      08_set_aside.txt          the corrected command
+      09_month_again.txt        runbook section 3: the same month again
+      10_check.txt              the tables checked a second way
+      11_promotion_results_after.txt
+                                Nana's figures after the recovery: identical
+      12_runs_after.txt         the run list after the recovery
+      13_versions_after.txt     the versions after the recovery
+      14_set_aside.txt          the folders and the note in set_aside/
+      15_compare_with_saved_results.txt
+                                Nana's figures compared with promotion_results.txt
     maintain_history.txt        maintenance: files and versions before and after
     runs_history.txt            the latest runs
     versions_history.txt        the newest versions of every table

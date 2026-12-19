@@ -59,10 +59,10 @@ If the command itself fails, Docker or the container is not running. Run `python
    | The message contains | Meaning | What to do |
    |---|---|---|
    | `stopped without a message` | the program was killed, or the computer stopped | go to step 3 |
-   | `cannot be read` | a file is missing, damaged or only partly copied, or a value in a CSV file does not fit its column, such as a word where a number belongs. The message names the file | get the file again from the team that sent it |
-   | `has no column`, `has an unknown column`, or one type `instead of` another | an export has a missing, new or changed column. The message names the file and the column | **do not edit the file.** Ask the team that sent it. If the change is meant, a developer adds a version in `src/pipeline/contracts.py` |
+   | `cannot be read` | a file is missing, damaged or only partly copied, or a value in a CSV file does not fit its column, such as a word where a number belongs. The message names the file | get the file again from the team that sent it. If it is a new export, set it aside meanwhile ([section 8](#8-set-a-bad-export-aside)) |
+   | `has no column`, `has an unknown column`, or one type `instead of` another | an export has a missing, new or changed column. The message names the file and the column | **do not edit the file.** Set it aside ([section 8](#8-set-a-bad-export-aside)), so that every month can run again. Ask the team that sent it for a corrected export. If the change is meant, a developer adds a version in `src/pipeline/contracts.py` |
    | `files would be ignored`, `unexpected file` or `no files in` | an export lies in the wrong folder, has an unusual name, or is missing. The message names the file or the folder | move it to the right folder: [section 7](#7-add-a-new-export) |
-   | `every paid price is near the catalogue price` | prices arrived in another unit, for example pesewas in a column for cedis | **do not edit the file.** Ask the team that sent it, then call a developer |
+   | `every paid price is near the catalogue price` | prices arrived in another unit, for example pesewas in a column for cedis | **do not edit the file.** If it is a new export, set it aside ([section 8](#8-set-a-bad-export-aside)). Ask the team that sent it, then call a developer |
    | `every discount is the promised one, or Finance's` | an export lacks discounts, or gives them in another unit | ask the order team which, and Finance for corrections |
    | a message that ends with ``Run `upgrade` first`` | the tables are older than the code | run `python run.py upgrade history` once, then your command |
    | `other months keep their files` | a mistake in our code | call a developer. Readers saw no change |
@@ -201,6 +201,42 @@ later rows aside in `quarantine`. A developer first moves `PERIOD_END` in [confi
 **What is checked:** names and types of all columns, units of prices and discounts, and clocks. **What is not checked:** new
 spellings of a city, a device or a referrer. They would pass, and no promotion figure depends on them.
 
+## 8. Set a bad export aside
+
+Use this when a new export stops every run, and the team that sent it must look at it first. The run refuses all
+months while the file lies in the history, because it checks every file before it reads one. Moving the export out
+of `history` lets the other months run. Nothing is deleted, and the export can be moved back once it is corrected.
+
+1. Find the source and the folder of the export in the message, for example `orders` and `export_date=2026-12-19`.
+2. Move it to `/home/jovyan/data/set_aside/<source>/`. The raw folders are write-protected, and moving a folder needs
+   write permission on the folder itself and on the one that holds it. So the command opens both, moves the folder
+   and protects them again. It writes one line in `set_aside/README.txt`, with the date, the folder and the reason,
+   so that what was left out stays on record. Set `source`, `folder` and `why` on the second line:
+
+   ```bash
+   docker compose -f environment/docker-compose.yml exec spark sh -c '
+     source=orders folder=export_date=2026-12-19 why="discount_ghs renamed to discount"
+     cd /home/jovyan/data && mkdir -p "set_aside/$source" &&
+       chmod u+w "history/$source" "history/$source/$folder" &&
+       mv "history/$source/$folder" "set_aside/$source/"; moved=$?
+     chmod a-w "history/$source"
+     [ $moved -eq 0 ] || chmod a-w "history/$source/$folder" 2>/dev/null
+     if [ $moved -eq 0 ]; then
+       chmod -R a-w "set_aside/$source/$folder"
+       echo "$(date -u +%F) $source/$folder: $why" >> set_aside/README.txt
+     fi
+     exit $moved'
+   ```
+
+   It prints nothing when it works. `No such file or directory` means the source or the folder is wrong: nothing
+   moved and nothing was written down. `cannot move ... Directory not empty` or `Permission denied` after `mv` means
+   a folder of that name is already set aside: add a suffix to the old one, for example `export_date=2026-12-19_1`,
+   with the same `chmod u+w` and `mv`. Either way the export stays protected where it was. The command was tested on
+   19 December 2026 twice in a row on test folders, and once with a wrong folder name. That test was not saved.
+3. Run the month again (section 3). The first lines should say one file less than in the failed run, for example
+   `orders: every file has known columns  (25 files checked, ...)` after `1 of 26 files`.
+4. When a corrected export arrives, add it as a new export (section 7).
+
 ## After the incident
 
 Write a post-mortem within a day. [postmortems/README.md](../postmortems/README.md) says what goes in it. Then add to
@@ -209,6 +245,7 @@ this page what you missed.
 | Date | What happened | Post-mortem | What changed on this page |
 |---|---|---|---|
 | 19 December 2026 | drill 1: a month run killed while it wrote, run as practice by the project owner with [drills/drill_1.sh](../drills/drill_1.sh), in three tries | [2026-12-19-killed-month-run.md](../postmortems/2026-12-19-killed-month-run.md) | the two messages of a stopped run in sections 1 and 2, and the count of the clean-up in section 5 |
+| 19 December 2026 | drill 2: a new export with a renamed column, run as practice by the project owner with [drills/drill_2.sh](../drills/drill_2.sh) | [2026-12-19-changed-column.md](../postmortems/2026-12-19-changed-column.md) | section 8, how to set a bad export aside, and links to it from three rows of section 2 |
 
 ## What was rehearsed
 
@@ -217,4 +254,6 @@ clean-up, a half published run, a rollback, maintenance, a stopped upgrade and t
 is in [rehearse.txt](../evidence/rehearse.txt). A file in the wrong folder, a file that cannot be read, prices
 in another unit and an empty cell are only tested with made-up rows ([test.txt](../evidence/test.txt)). Deleting a
 correction (section 6) was tried by hand on the practice data on 17 December 2026. The next run added it again,
-because it was still in Finance's list. A full disk was not rehearsed.
+because it was still in Finance's list. Drill 2 set an export aside on the full history with an earlier, simpler form of
+the section 8 command ([08_set_aside.txt](../evidence/drill_2/08_set_aside.txt)). The command in section 8 was
+tested afterwards on test folders only, and that test was not saved. A full disk was not rehearsed.

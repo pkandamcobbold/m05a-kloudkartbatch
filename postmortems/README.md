@@ -1,13 +1,13 @@
 # Post-mortems
 
 One file per incident, written within a day, named `YYYY-MM-DD-<what-happened>.md`. The instructor's drills had not been
-confirmed, so the project owner ran drill 1 as practice on the full history. The rehearsals in
+confirmed, so the project owner ran both as practice on the full history. The rehearsals in
 [rehearse.txt](../evidence/rehearse.txt) are planned tests on the practice data, not incidents.
 
 | Date | Incident | Post-mortem |
 |---|---|---|
 | 19 December 2026 | drill 1: a month run killed while it wrote | [2026-12-19-killed-month-run.md](2026-12-19-killed-month-run.md) |
-| not yet run | drill 2: a changed column in a new export | none yet |
+| 19 December 2026 | drill 2: a new export with a renamed column | [2026-12-19-changed-column.md](2026-12-19-changed-column.md) |
 
 A post-mortem describes what happened and what will change. It names roles and systems, never a guilty person.
 

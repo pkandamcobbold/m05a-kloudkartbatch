@@ -1,0 +1,5 @@
+$ docker compose -f environment/docker-compose.yml exec spark sh -c 'mkdir -p /home/jovyan/data/set_aside && chmod u+w /home/jovyan/data/history/orders &&
+    mv /home/jovyan/data/history/orders/export_date=2026-12-19 /home/jovyan/data/set_aside/ ; status=$?; chmod a-w /home/jovyan/data/history/orders; exit $status'
+Captured 2026-12-19 20:57:27 GMT
+mv: cannot move '/home/jovyan/data/history/orders/export_date=2026-12-19' to '/home/jovyan/data/set_aside/export_date=2026-12-19': Permission denied
+Exit code 1

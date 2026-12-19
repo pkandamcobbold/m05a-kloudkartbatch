@@ -196,6 +196,35 @@ What they show, and what changed because of them, is in
   The post-mortem explains both tries.
 - **To repeat it:** `bash drills/drill_1.sh` (on Windows in Git Bash), after a complete full rebuild. About 15 minutes.
 
+## Drill 2: a new export with a changed column
+
+The files in [drill_2/](drill_2/) are the screens of a practice drill on the full history, on 19 December 2026, made by
+[drills/drill_2.sh](../drills/drill_2.sh) (in an earlier form that its header describes) and numbered in the order
+they were taken. A copy of the newest export of
+orders, with `discount_ghs` renamed to `discount`, was dropped in a new folder of the history. The pipeline refused
+it, and it was set aside with [the runbook](../runbooks/recovery.md). What they show, and what changed because of
+them, is in [the post-mortem](../postmortems/2026-12-19-changed-column.md).
+
+- **The stop:** `05_month_run.txt` holds, just before the measurement, the message that names the file and both
+  columns. It came before any row was read.
+- **What readers saw:** between `02_versions_before.txt` and `07_versions_after.txt`, no curated table has a new
+  version.
+- **Before and after:** Nana's figures in `03_promotion_results_before.txt` and `11_promotion_results_after.txt` are
+  identical, and identical to [promotion_results.txt](promotion_results.txt).
+- **Two files numbered 08:** the first command to move the export failed with `Permission denied`
+  (`08_set_aside_first_attempt.txt`, renamed by hand). The corrected one is `08_set_aside.txt`. Steps 08 to 12 were run by a
+  copy of the script's lines from step 08 on, so files 01 to 07 come from the first run.
+- **Files 13 to 15:** captured after the drill at 21:15 GMT, with no run in between: the versions after the recovery,
+  the folders and the note in `set_aside/`, and Nana's figures compared with [promotion_results.txt](promotion_results.txt)
+  (`15_compare_with_saved_results.txt`).
+- **Two time lines:** each file of `run.py` output starts with "Captured", when the script began the command, and
+  "Started", when the measurement began.
+- **To repeat it:** `bash drills/drill_2.sh` (on Windows in Git Bash), after a complete full rebuild. About 12 minutes: the
+  drill ran from 20:54:10 to 21:05:34 GMT on 19 December 2026 on the test laptop.
+  It leaves the export in `/home/jovyan/data/set_aside/orders/`. It refuses to start if
+  today's folder is already there: then give another day, for example `NEW_DAY=2099-01-01 bash drills/drill_2.sh`.
+  `CHANGE=type` or `CHANGE=add` chooses the change instead of chance.
+
 ## Final timings and what made them faster
 
 [The runtime report](../docs/runtime_report.md) explains these files and has the tables.
