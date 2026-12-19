@@ -73,7 +73,8 @@ them rewrites one month and not two years.
 ### Alternative B: events by month, with 8 MiB blocks
 
 - **How it would work:** monthly files, divided inside so that Spark can skip most of each file.
-- **Why it is attractive:** about 24 files and not 730, and a two-hour period is found in about half a second.
+- **Why it is attractive:** 25 files in the trial (about one a month) and not 730, and a two-hour period is found in
+  about half a second.
 - **Why rejected:** replacing a month is as slow as with ordinary monthly files. It is the first choice if
   daily files disappoint.
 
@@ -119,7 +120,8 @@ at today's volume ([rebuild_history.txt](../evidence/rebuild_history.txt)), and 
 **What this does not prove:**
 
 - The differences between short queries are under a second, so they alone would not justify the choice.
-- Equal runs of the last table differ by up to 23% (861 s ÷ 699 s), more than most of its differences.
+- Equal runs of the last table differ by up to 23% across rounds 1 and 2 (861 s ÷ 699 s), and by 19% within round 2
+  (861 s ÷ 721 s, as in [docs/runtime_report.md](../docs/runtime_report.md)), more than most of its differences.
 
 ## What this survives
 

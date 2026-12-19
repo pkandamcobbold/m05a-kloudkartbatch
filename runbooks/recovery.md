@@ -2,7 +2,8 @@
 
 For the person who gets the call when a run fails, also at night. A person starts every run: nothing is scheduled. You
 need a terminal in the repository folder and Docker running. You do not need to know how the pipeline works. Every
-command here is the same in PowerShell and bash. On macOS or Linux, type `python3` if `python` is not found. Times are
+command here is the same in PowerShell and bash, except the block of several lines in section 8: run that one in
+bash, or on Windows in Git Bash. On macOS or Linux, type `python3` if `python` is not found. Times are
 GMT.
 
 **Rules that keep you safe:**
@@ -232,7 +233,8 @@ of `history` lets the other months run. Nothing is deleted, and the export can b
    moved and nothing was written down. `cannot move ... Directory not empty` or `Permission denied` after `mv` means
    a folder of that name is already set aside: add a suffix to the old one, for example `export_date=2026-12-19_1`,
    with the same `chmod u+w` and `mv`. Either way the export stays protected where it was. The command was tested on
-   19 December 2026 twice in a row on test folders, and once with a wrong folder name. That test was not saved.
+   19 December 2026 twice in a row on empty test folders, and once with a wrong folder name:
+   [set_aside_command_test.txt](../evidence/set_aside_command_test.txt).
 3. Run the month again (section 3). The first lines should say one file less than in the failed run, for example
    `orders: every file has known columns  (25 files checked, ...)` after `1 of 26 files`.
 4. When a corrected export arrives, add it as a new export (section 7).
@@ -256,4 +258,5 @@ in another unit and an empty cell are only tested with made-up rows ([test.txt](
 correction (section 6) was tried by hand on the practice data on 17 December 2026. The next run added it again,
 because it was still in Finance's list. Drill 2 set an export aside on the full history with an earlier, simpler form of
 the section 8 command ([08_set_aside.txt](../evidence/drill_2/08_set_aside.txt)). The command in section 8 was
-tested afterwards on test folders only, and that test was not saved. A full disk was not rehearsed.
+tested afterwards on empty test folders only
+([set_aside_command_test.txt](../evidence/set_aside_command_test.txt)). A full disk was not rehearsed.

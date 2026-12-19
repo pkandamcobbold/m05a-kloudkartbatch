@@ -33,7 +33,7 @@
 #   no check that steps 11 and 12 succeeded, and no `Exit code` line in 04_new_export.txt.
 # - Steps 13 to 15 were run by hand at 21:15 GMT, with the same commands as below.
 # The set-aside command below is the one of runbook section 8. It was tested after the drill on
-# test folders, not in this script.
+# test folders, not in this script (evidence/set_aside_command_test.txt).
 
 set -u
 PYTHON=${PYTHON:-python}

@@ -115,7 +115,7 @@ The kill was planned, so the question is why the run list was wrong. Three condi
 
 ## Actions
 
-All of them done on 19 December 2026:
+Actions 1 to 4 were done on 19 December 2026. Action 5 is open, and action 6 was accepted without a change:
 
 1. **The run list now tells the two cases apart.** A run that wrote down why it stopped still says
    `stopped in <stage>`. A run with no message says `stopped without a message after <stage>`:

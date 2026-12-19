@@ -59,7 +59,7 @@ So the report needs neither a cluster nor a bigger laptop. It needs a better way
 
 ## The volume where the answer changes
 
-- **Spark on these 4 CPUs passes 20 minutes at about 1.4 times today's volume** (1,200 ÷ 828.4 s = 1.45). This is a
+- **Spark on these 4 CPUs passes 20 minutes at about 1.45 times today's volume** (1,200 ÷ 828.4 s = 1.45). This is a
   careful estimate. It assumes that the time grows as fast as the rows. The triple run grew a little slower (2,225.7 ÷
   828.4 = 2.7 times as long).
 - **That is still no reason for a cluster.** Memory hardly grew: 5,286 MiB at the triple volume, and 5,151 today
@@ -108,7 +108,7 @@ So the report needs neither a cluster nor a bigger laptop. It needs a better way
 - **What it costs the client if I am wrong:** some hours of slower rebuilds, until the same code runs on a larger computer.
   No data and no code are lost.
 - **What would make me revisit this:**
-  - A full rebuild must finish in 20 minutes at more than about 1.4 times today's volume. Then try one computer with
+  - A full rebuild must finish in 20 minutes at more than about 1.45 times today's volume. Then try one computer with
     more CPUs first, then DuckDB for the heavy step.
   - A rebuild runs out of memory or disk on one computer.
   - Module 5B must process events as they arrive, faster than one computer can.

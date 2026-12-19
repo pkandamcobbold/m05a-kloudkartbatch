@@ -24,8 +24,8 @@ Start with the document that answers your question:
 | Windows 11 Pro, macOS or Linux | Windows 11 Pro only |
 | Docker with at least 4 CPUs and 8 GB of memory | Docker Engine 29.10.1, Compose v5.8.1 |
 | Python 3.10 or later on your computer, to run `run.py` | Python 3.15.2 only |
-| Git, to download the repository and for `run.py clean-clone` | Git 2.56.1 |
-| About 30 GB of free disk, or 45 GB with the test at three times the volume | the image takes 7 GB, the raw data 2.2 GB, and the tables 2 GB after `maintain`. Before it, old versions took 13 GB |
+| Git, to download the repository and for `run.py clean-clone` | Git 2.56.0 (2.56.0.windows.4) |
+| About 30 GB of free disk, or 45 GB with the test at three times the volume | the image takes 7 GB, the raw data 2.1 GB, and the tables 2 GB after `maintain`. Before it, old versions took 13 GB |
 
 `run.py` uses only the Python standard library, so you install nothing with `pip` yourself. Everything else runs
 inside one container image, pinned by tag in [environment/docker-compose.yml](environment/docker-compose.yml).
@@ -467,6 +467,7 @@ m05a-kloudkartbatch/
                                 Nana's figures compared with promotion_results.txt
     maintain_history.txt        maintenance: files and versions before and after
     runs_history.txt            the latest runs
+    set_aside_command_test.txt  runbook section 8 tested on empty test folders
     versions_history.txt        the newest versions of every table
     upgrade_history_first_run.txt
                                 the change of the existing tables

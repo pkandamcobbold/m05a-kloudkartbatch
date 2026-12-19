@@ -145,6 +145,7 @@ Each one is a single run, so its time is not a measurement of the targets. The r
 | [test.txt](test.txt) | 36 tests of the rules on made-up rows | `python run.py test` |
 | [command_times.txt](command_times.txt) | how long the practice rebuild and the notebook took, from the log that `run.py` keeps | copied by hand from `logs/run.log` |
 | [clean_clone.txt](clean_clone.txt) | setup, build, checks, tests, one month and maintenance in a fresh copy of the repository, on the practice data | `python run.py clean-clone` |
+| [set_aside_command_test.txt](set_aside_command_test.txt) | the command of runbook section 8, copied from the runbook, used twice in a row on empty test folders and once with a wrong name, then the test folders removed | the commands are in the file; not part of `run.py` |
 | [rehearse.txt](rehearse.txt) | 19 rehearsed failures and recoveries on the practice data, and how each one ended | `python run.py rehearse` |
 | [maintain_history.txt](maintain_history.txt) | files, versions and disk space of every table, before and after the clean-up | `python run.py maintain history` |
 | [upgrade_history_first_run.txt](upgrade_history_first_run.txt) | the two changes to the existing tables: which files stayed, and that the answers are the same | not repeatable: the tables are changed now |
@@ -254,7 +255,7 @@ saved. The decision is in [ADR-001](../decisions/ADR-001-distributed-processing.
 | [duckdb_rebuild_dev.txt](duckdb_rebuild_dev.txt) | DuckDB builds the same tables from the practice data | `python run.py duckdb-rebuild dev` |
 | [duckdb_rebuild_history.txt](duckdb_rebuild_history.txt), [compared](duckdb_rebuild_history_compared.txt) | the same from the full history, then its rows against the pipeline's | `python run.py duckdb-rebuild history` |
 | [duckdb_rebuild_history_laptop.txt](duckdb_rebuild_history_laptop.txt), [compared](duckdb_rebuild_history_laptop_compared.txt) | the same with 2 threads and 1.5 GB | add `--laptop` |
-| [duckdb_rebuild_triple.txt](duckdb_rebuild_triple.txt), [compared](duckdb_rebuild_triple_compared.txt) | three times the volume | `python run.py duckdb-rebuild triple` |
+| [duckdb_rebuild_triple.txt](duckdb_rebuild_triple.txt), [compared](duckdb_rebuild_triple_compared.txt) | three times the volume (compared on 16 December, before the check for results that only one rebuild has was added; the full-history comparison was run again with it on 19 December) | `python run.py duckdb-rebuild triple` |
 | [duckdb_rebuild_triple_laptop.txt](duckdb_rebuild_triple_laptop.txt), [compared](duckdb_rebuild_triple_laptop_compared.txt) | three times the volume with 2 threads and 1.5 GB: out of memory, so there is nothing to compare | add `--laptop` |
 
 - **"Result finished" in the last pair** means that the test ended normally. The line above it holds the real result,

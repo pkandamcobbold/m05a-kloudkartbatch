@@ -103,7 +103,8 @@ All of them done on 19 December 2026:
 2. **The three rows for a bad file point to it:** an unreadable file, a missing, new or changed column, and prices in
    another unit (section 2).
 3. **The drill can be repeated:** [drills/drill_2.sh](../drills/drill_2.sh), with the same command as section 8. That
-   command was tested after the drill on test folders, not in the drill itself, and that test was not saved. The script stops
+   command was tested after the drill on test folders, not in the drill itself
+   ([set_aside_command_test.txt](../evidence/set_aside_command_test.txt)). The script stops
    if the pipeline accepts the changed export, if its message does not name the export or the column, if a step of the
    recovery fails, or if Nana's figures differ.
 4. **Kept as it is: one bad file stops every month.** Skipping the file and running on would hide it. A stop with the

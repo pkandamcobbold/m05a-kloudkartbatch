@@ -1,0 +1,32 @@
+Test of the command in runbooks/recovery.md section 8, copied from the runbook with only the folder and the reason
+changed, and -T added because a script has no terminal. Test folders: empty export_date=2099-01-01 and 2099-01-02.
+A real export is never used. The test folders and their notes are removed after the test.
+
+=== first use (export_date=2099-01-01)
+Captured 2026-12-19 21:30:30 GMT
+Exit code 0
+
+=== second use, one after the other (export_date=2099-01-02)
+Captured 2026-12-19 21:30:31 GMT
+Exit code 0
+
+=== wrong folder name (export_date=2099-01-09)
+Captured 2026-12-19 21:30:33 GMT
+chmod: cannot access 'history/orders/export_date=2099-01-09': No such file or directory
+Exit code 1
+
+
+=== afterwards: what is in history/orders, set_aside/orders and the notes
+Captured 2026-12-19 21:30:46 GMT
+history/orders: 25 folders, of them 2099 test folders: 0
+dr-xr-xr-x  set_aside/orders/export_date=2026-12-19
+dr-xr-xr-x  set_aside/orders/export_date=2099-01-01
+dr-xr-xr-x  set_aside/orders/export_date=2099-01-02
+2026-12-19 orders/export_date=2026-12-19 set aside: drill 2, discount_ghs renamed to discount
+2026-12-19 orders/export_date=2099-01-01: test of section 8
+2026-12-19 orders/export_date=2099-01-02: test of section 8
+
+=== clean-up: test folders and notes removed
+Captured 2026-12-19 21:30:49 GMT
+export_date=2026-12-19
+2026-12-19 orders/export_date=2026-12-19 set aside: drill 2, discount_ghs renamed to discount

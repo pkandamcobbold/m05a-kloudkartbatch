@@ -44,7 +44,7 @@ question groups the rows by day and category ([recent_days_trial.txt](../evidenc
 |---|---|---|---|
 | Files, middle size | 90, 2.1 MiB | 90, 2.1 MiB | 450, 0.4 MiB |
 | Question about one category | 1.52 s, 0.91 s | 0.86 s, 0.69 s | **0.50 s, 0.45 s** |
-| Data read for it | 46.4 MiB | 44.5 MiB | **8.0 MiB** |
+| Data read for it | 46.4 MiB | 44.4 MiB, 44.5 MiB | **8.0 MiB** |
 | Question about every category | 3.50 s, 1.73 s | **1.73 s, 1.46 s** | 2.64 s, 2.26 s |
 | Data read for it | 40.5 MiB | 38.7 MiB | 55.3 MiB |
 | Write the 90 days | 51.9 s, 37.8 s | 50.9 s, 43.0 s | 43.0 s, 40.0 s |
@@ -88,7 +88,7 @@ tables with one layout and with two, that the files of other months stay ([rehea
 - **How it would work:** 90 files as before, with the rows of a category next to each other.
 - **Why it is attractive:** it was the fastest for a question about all categories, and makes no extra files.
 - **Why rejected:** a file this small is read as one block, so a question about one category still reads nearly everything
-  (44.5 MiB). At three times the volume that cost grows three times. It was close. **If most of Adwoa's questions compare
+  (44.4 to 44.5 MiB). At three times the volume that cost grows three times. It was close. **If most of Adwoa's questions compare
   all categories at once, this is the better choice.**
 
 ### Alternative B: a small table with one row for each day and category
