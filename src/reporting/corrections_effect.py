@@ -6,10 +6,11 @@ the last full rebuild named `before_corrections`.
 
 from pyspark.sql import SparkSession
 
+from pipeline.config import NAMESPACES
 from pipeline.load import BEFORE_CORRECTIONS, require_tables
 from pipeline.promotions import measure_promotions, time_windows
 
-TABLES = "lake.kk"
+TABLES = NAMESPACES["history"]
 BEFORE = f"{TABLES}.order_lines VERSION AS OF '{BEFORE_CORRECTIONS}'"
 AFTER = f"{TABLES}.order_lines"
 MEASURES = ("orders", "discount_ghs", "net_revenue_ghs", "ordinary_net_revenue_ghs")

@@ -9,17 +9,22 @@ import sys
 
 KEY = "promo_code"
 TEXT_COLUMNS = {"category", "starts_at"}
-# Both reports round money to 0.01 and ratios to 0.0001 after adding in a different
-# order, so a value on a rounding boundary may differ by one last digit.
-TOLERANCES = {"revenue_ghs": 0.011, "view_to_buy": 0.00011}
+# Both reports round money to 2 decimals and ratios to 4, after adding in a different order,
+# so a value on a rounding boundary may differ by one step of its last digit. The extra 10% is
+# a safety margin, chosen and not measured: reading the text as a binary float errs by far less.
+DECIMALS = {"revenue_ghs": 2, "view_to_buy": 4}
+FLOAT_MARGIN = 1.1
+TOLERANCES = {column: 10**-places * FLOAT_MARGIN for column, places in DECIMALS.items()}
 
 
 def read_report(path):
     with open(path, encoding="utf-8", newline="") as report:
         rows = list(csv.DictReader(report))
+    if not rows:
+        sys.exit(f"{path} has no rows")
     by_code = {row[KEY]: row for row in rows}
-    assert rows, f"{path} has no rows"
-    assert len(by_code) == len(rows), f"{path} repeats a {KEY}"
+    if len(by_code) != len(rows):
+        sys.exit(f"{path} has {len(rows)} rows but {len(by_code)} different values of {KEY}")
     return by_code
 
 

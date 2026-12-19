@@ -18,14 +18,21 @@ TABLE = f"{NAMESPACE}.sample"
 SAMPLE_ROWS = 3
 
 
+def require(condition, message):
+    """Stop the check with a message. Unlike assert, this also runs under python -O."""
+    if not condition:
+        raise SystemExit(f"Environment check failed: {message}")
+
+
 def check_limits():
     quota, period = (CGROUP / "cpu.max").read_text().split()
     memory = (CGROUP / "memory.max").read_text().strip()
     swap = (CGROUP / "memory.swap.max").read_text().strip()
     expected_quota = str(EXPECTED_CPUS * int(period))
-    assert quota == expected_quota, f"CPU quota is {quota}, expected {expected_quota}"
-    assert memory == str(EXPECTED_MEMORY_BYTES), f"memory limit is {memory} bytes"
-    assert swap == "0", f"swap limit is {swap} bytes, expected 0"
+    require(quota == expected_quota, f"CPU quota is {quota}, expected {expected_quota}")
+    require(memory == str(EXPECTED_MEMORY_BYTES),
+            f"memory limit is {memory} bytes, expected {EXPECTED_MEMORY_BYTES}")
+    require(swap == "0", f"swap limit is {swap} bytes, expected 0")
     print(f"Limits   {EXPECTED_CPUS} CPUs, {EXPECTED_MEMORY_BYTES // 1024**3} GiB memory, no swap")
 
 
@@ -44,7 +51,7 @@ def check_iceberg_round_trip(spark):
     try:
         spark.range(SAMPLE_ROWS).writeTo(TABLE).using("iceberg").createOrReplace()
         rows = spark.table(TABLE).count()
-        assert rows == SAMPLE_ROWS, f"wrote {SAMPLE_ROWS} rows, read {rows}"
+        require(rows == SAMPLE_ROWS, f"wrote {SAMPLE_ROWS} rows, read {rows}")
     finally:
         spark.sql(f"DROP TABLE IF EXISTS {TABLE}")
         spark.sql(f"DROP NAMESPACE IF EXISTS {NAMESPACE}")

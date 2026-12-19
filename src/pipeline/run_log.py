@@ -12,7 +12,9 @@ from pipeline.config import LOCK_FILE, PipelineError
 from pipeline.contracts import TABLES
 
 MAX_MESSAGE_LENGTH = 1000
-# The rules that mark how far a run came.
+# The rules that mark how far a run came. Two are states of the run (started, complete) and
+# two are steps of publishing ("show ..."). The values are stored in every row of `run_log`
+# written so far, and the run list and the rollback search for them, so they stay as they are.
 STARTED, PUBLISHING, COMPLETE = "started", "start to show the new tables", "complete"
 NEW_VERSION = "show the new version of "  # followed by the name of a table
 COLUMNS = ("run_id", "stage", "rule", "rows_in", "rows_out", "rows_changed", "rows_rejected",
@@ -22,7 +24,8 @@ COLUMNS = ("run_id", "stage", "rule", "rows_in", "rows_out", "rows_changed", "ro
 @contextmanager
 def only_one_run():
     """Refuse to start while another run is active. Linux frees the lock when a run dies."""
-    with open(LOCK_FILE, "w") as file:
+    # Append mode: opening the lock never empties the file under another reader.
+    with open(LOCK_FILE, "a") as file:
         try:
             fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:

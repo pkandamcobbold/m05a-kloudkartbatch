@@ -263,7 +263,9 @@ def repeat_runs():
 
 def triple():
     compose_to_evidence("triple_volume.txt",
-                        "exec", "-T", "--workdir", "/home/jovyan/work", "spark",
+                        "exec", "-T", "--workdir", "/home/jovyan/work",
+                        "--env", "PYTHONPATH=/home/jovyan/work",
+                        "--env", "PYTHONDONTWRITEBYTECODE=1", "spark",
                         "python", "experiments/measure_command.py", "--must-finish",
                         "python", "experiments/triple_volume.py")
 

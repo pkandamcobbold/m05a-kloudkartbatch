@@ -6,6 +6,7 @@ sorted in one task. The pipeline itself has no step per customer, so this is not
 of the pipeline. Both sides take turns, so a laptop that becomes slower slows both alike.
 """
 
+import argparse
 import statistics
 from datetime import datetime
 
@@ -13,20 +14,21 @@ from pyspark.sql import SparkSession
 
 from experiments.layout_trial import seconds_to_run
 from experiments.stage_metrics import read_json
+from pipeline.config import NAMESPACES
 
-EVENTS = "lake.kk.events"
 CPUS = 4
 REPEATS = 5  # timed runs per side, after one untimed run of each to warm up
 MIB = 1024**2
-SIDES = {"guests counted as customer 0": "coalesce(customer_id, 0)",
-         "guests left out": "customer_id"}
+# Each side of the comparison: its label, and the SQL that gives each action its customer.
+CUSTOMER_KEY_EXPRESSIONS = {"guests counted as customer 0": "coalesce(customer_id, 0)",
+                            "guests left out": "customer_id"}
 API_TIME = "%Y-%m-%dT%H:%M:%S.%f%Z"
 
 
-def question(customer):
+def question(events, customer):
     return f"""
         SELECT event_ts - lag(event_ts) OVER (PARTITION BY customer ORDER BY event_ts) AS gap
-        FROM (SELECT event_ts, {customer} AS customer FROM {EVENTS})
+        FROM (SELECT event_ts, {customer} AS customer FROM {events})
         WHERE customer IS NOT NULL"""
 
 
@@ -43,35 +45,41 @@ def sorting_stage(spark, description):
     )["duration"])
     started, ended = (datetime.strptime(stage[name], API_TIME)
                       for name in ("firstTaskLaunchedTime", "completionTime"))
-    # With the work spread evenly, the stage could not be faster than this.
+    # An estimate, not a hard lower bound: it assumes perfectly even work and no overhead
+    # between tasks, so "wasted" also holds the time Spark needs to start and end tasks.
     at_best = stage["executorRunTime"] / 1000 / CPUS
     wasted = (ended - started).total_seconds() - at_best
     return median, longest, stage["diskBytesSpilled"] / MIB, wasted
 
 
-def ask(spark, name, number):
+def ask(spark, events, name, number):
     description = f"{name}, run {number}"
     spark.sparkContext.setJobDescription(description)
-    answer = spark.sql(question(SIDES[name]))
+    answer = spark.sql(question(events, CUSTOMER_KEY_EXPRESSIONS[name]))
     seconds = seconds_to_run(answer.write.format("noop").mode("overwrite").save)
     return (seconds, *sorting_stage(spark, description))
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dataset", choices=NAMESPACES, default="history")
+    dataset = parser.parse_args().dataset
+    events = f"{NAMESPACES[dataset]}.events"
+    scope = "the whole history" if dataset == "history" else f"the dataset {dataset}"
     spark = (SparkSession.builder.appName("uneven_work")
              .config("spark.sql.session.timeZone", "UTC").getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
-    for name in SIDES:
-        ask(spark, name, "warm-up")
-    print("Time since the previous action of the same customer, over the whole history.")
+    for name in CUSTOMER_KEY_EXPRESSIONS:
+        ask(spark, events, name, "warm-up")
+    print(f"Time since the previous action of the same customer, over {scope}.")
     print("Seconds, except the spill in MiB. 'wasted' is the sorting stage's time minus the sum")
     print(f"of its task times divided by {CPUS} CPUs.\n")
     print(f"{'':<32}{'run':>7}{'seconds':>9}{'middle task':>13}{'longest':>9}{'spill':>7}"
           f"{'wasted':>8}", flush=True)
-    results = {name: [] for name in SIDES}
+    results = {name: [] for name in CUSTOMER_KEY_EXPRESSIONS}
     for number in range(1, REPEATS + 1):
-        for name in SIDES:
-            result = ask(spark, name, number)
+        for name in CUSTOMER_KEY_EXPRESSIONS:
+            result = ask(spark, events, name, number)
             results[name].append(result)
             show(name, number, result)
     print()

@@ -42,8 +42,10 @@ I timed that question on the whole history, five times with and five times witho
 | Guests counted as customer `0` | 74.7 s | 70.1 to 89.5 s | 11.77 s | 56.53 s | 10.5 s |
 | Guests left out | 50.8 s | 46.0 to 61.7 s | 11.10 s | 13.70 s | 2.9 s |
 
-"Wasted" is the time of the sorting stage minus the least it can take, worked out as in the table above. The
-results are in [uneven_work.txt](../evidence/uneven_work.txt), with a screenshot of [one run with
+"Wasted" is the time of the sorting stage minus the least it can take, worked out as in the table above. That
+least time assumes perfectly even work and no overhead between tasks, so it is an estimate and not a hard lower
+bound: "wasted" also holds the time Spark needs to start and end tasks. The results are in
+[uneven_work.txt](../evidence/uneven_work.txt), with a screenshot of [one run with
 guests](../evidence/uneven_work_with_guests.png) and [one without](../evidence/uneven_work_without_guests.png).
 To repeat them, run `python run.py uneven-work` (about 14 minutes).
 

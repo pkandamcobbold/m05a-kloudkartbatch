@@ -19,10 +19,11 @@ from decimal import Decimal
 
 from pyspark.sql import SparkSession
 
+from pipeline.config import NAMESPACES
 from pipeline.load import require_tables
 from pipeline.promotions import EVERY_CATEGORY, LARGE_QUANTITY
 
-TABLES = "lake.kk"
+TABLES = NAMESPACES["history"]
 # Shares of the full price that the goods might cost, to show how many promotions would pay.
 POSSIBLE_COSTS = [Decimal(share) for share in ("0.5", "0.6", "0.7", "0.8", "0.9")]
 

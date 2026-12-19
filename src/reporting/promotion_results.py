@@ -7,11 +7,12 @@ products that were not on sale.
 
 from pyspark.sql import SparkSession
 
+from pipeline.config import NAMESPACES
 from pipeline.load import require_tables
 from pipeline.promotions import (EVERY_CATEGORY, LARGE_QUANTITY, WINDOW_COLUMNS,
                                  time_windows)
 
-TABLES = "lake.kk"
+TABLES = NAMESPACES["history"]
 MEASURES = {"views": "views", "cart_adds": "cart adds", "purchases": "purchases",
             "orders": "orders", "net_revenue_ghs": "net revenue, GHS"}
 PROMOTION_WIDTH, ORDINARY_WIDTH = 15, 13

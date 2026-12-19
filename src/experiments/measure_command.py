@@ -51,7 +51,15 @@ def main():
     # wait4 also returns the kernel's own record of peak memory, which survives even
     # when the process is killed. If the command starts other processes, this is the
     # peak of the largest one, not their sum.
-    _, status, usage = os.wait4(process.pid, 0)
+    # Python repeats a wait that a signal interrupted (PEP 475). Ctrl-C raises
+    # KeyboardInterrupt instead: then stop the command too, so it does not run on unmeasured.
+    try:
+        _, status, usage = os.wait4(process.pid, 0)
+    except KeyboardInterrupt:
+        process.kill()
+        process.wait()
+        print("--- measurement\nResult       stopped by Ctrl-C, not measured", flush=True)
+        raise
     seconds = time.monotonic() - start
     exit_code = os.waitstatus_to_exitcode(status)
     out_of_memory = exit_code == -signal.SIGKILL and out_of_memory_kills() > kills_before
