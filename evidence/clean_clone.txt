@@ -1,16 +1,16 @@
-Clean clone on the practice data, 2026-12-17 15:28 GMT
-Code: ebc2e0c, the id that `git rev-parse --short HEAD:src` gives
+Clean clone on the practice data, 2026-12-19 19:58 GMT
+Code: 7521c7a, the id that `git rev-parse --short HEAD:src` gives
 
 run.py                   s
-setup                   78  ok
-generate dev            32  ok
-rebuild dev            440  ok
-check dev              159  ok
-test                   128  ok
-month 2026-03 dev      197  ok
-check dev              224  ok
-maintain dev           209  ok
-setup                   69  ok
-generate dev             2  ok
+setup                   26  ok
+generate dev            21  ok
+rebuild dev            237  ok
+check dev               71  ok
+test                    59  ok
+month 2026-03 dev       69  ok
+check dev               79  ok
+maintain dev            79  ok
+setup                   19  ok
+generate dev             1  ok
 
 The clean clone works. Its containers, volumes and folder are removed.

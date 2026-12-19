@@ -180,7 +180,9 @@ def rehearse_killed_run(tables, before):
         wait_until(lambda: not tables.spark.sql(branches).isEmpty())  # it writes to its branch
     assert "complete" not in tables.last_run()
     assert tables.fingerprint() == before
-    assert "readers saw no change" in recover().stdout
+    # The kill comes while `load` writes, before it saves its lines, so the last stage saved is
+    # `extract`. `transform` saves its lines together with `load`.
+    assert "stopped without a message after extract, readers saw no change" in recover().stdout
     show("kill a run while it writes", "readers see the same rows, and the log has no end")
     result = run_pipeline("--month", MONTH)
     require_success(result)

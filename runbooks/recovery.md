@@ -22,7 +22,8 @@ You see the latest runs, with the newest first. Read the last column.
 | The last column says | What readers see | What to do |
 |---|---|---|
 | `complete` | the new tables | nothing |
-| `stopped in <stage>, readers saw no change` | the tables as they were before the run | [section 2](#2-recover-from-a-failed-run) |
+| `stopped in <stage>, readers saw no change` | the tables as they were before the run. The line under it says why: a failed check or an error. The stage is the last one that saved its lines | [section 2](#2-recover-from-a-failed-run) |
+| `stopped without a message after <stage>, readers saw no change` | the tables as they were before the run. The run was killed, or the computer stopped, in a later stage, which the list cannot name | [section 2](#2-recover-from-a-failed-run) |
 | `PUBLISHED, BUT THE LAST COUNT FAILED: do not rely on the tables` | the new tables, but some rows are missing or double | [roll back](#4-go-back-to-an-older-version) **now**, then call a developer |
 | `STOPPED WHILE PUBLISHING: tables may not match` | some new tables and some old ones | run the same command again **now**, or [roll back](#4-go-back-to-an-older-version) |
 
@@ -44,19 +45,20 @@ Each table changes in one step. So readers see the old version or the new one of
 one after the other, within a few seconds. Only a run that is marked `STOPPED WHILE PUBLISHING` can leave them different.
 
 A run that is still working also looks stopped. On a quiet laptop, a full rebuild takes about
-14 minutes and one month about 2. While other programs were in use, they took 24 and 5 minutes. To be sure,
+14 minutes and one month 2 to 3. While other programs were in use, they took 24 and 5 minutes. To be sure,
 start your command anyway: if another run is active, it answers `Another run is active` and changes nothing.
 
 If the command itself fails, Docker or the container is not running. Run `python run.py setup`, then try again.
 
 ## 2. Recover from a failed run
 
-1. Read the line under the failed run. It names the check or the file that stopped it.
+1. Read the result of the failed run, and the line under it. That line names the check or the file that stopped it.
+   A run that was killed has no line under it.
 2. Find it in this table. Use the first row that fits.
 
    | The message contains | Meaning | What to do |
    |---|---|---|
-   | no message, and the run stopped in the middle | the program was killed, or the computer stopped | go to step 3 |
+   | `stopped without a message` | the program was killed, or the computer stopped | go to step 3 |
    | `cannot be read` | a file is missing, damaged or only partly copied, or a value in a CSV file does not fit its column, such as a word where a number belongs. The message names the file | get the file again from the team that sent it |
    | `has no column`, `has an unknown column`, or one type `instead of` another | an export has a missing, new or changed column. The message names the file and the column | **do not edit the file.** Ask the team that sent it. If the change is meant, a developer adds a version in `src/pipeline/contracts.py` |
    | `files would be ignored`, `unexpected file` or `no files in` | an export lies in the wrong folder, has an unusual name, or is missing. The message names the file or the folder | move it to the right folder: [section 7](#7-add-a-new-export) |
@@ -75,8 +77,9 @@ If the command itself fails, Docker or the container is not running. Run `python
    | `No space left on device` | the disk is full | free space on the computer. Then run `python run.py maintain history` |
    | another failed check | the data breaks a rule that always held before | call a developer, and send the message |
 
-3. Run the same command again, from the start. You do not need to clean up first: the next run removes what the failed
-   one left behind.
+3. Run the same command again, from the start. You do not need to clean up first: the next run replaces the hidden
+   branch of the failed one. The files that the failed run wrote stay on disk, seen by nobody, until a clean-up or
+   maintenance removes them (section 5).
 
    ```bash
    python run.py rebuild history
@@ -139,7 +142,9 @@ python run.py clean-up history
 ```
 
 - It deletes the hidden branch, the versions that nobody saw, and the files that belong to no version. Each line says
-  how many.
+  how many. The count of files includes files that the failed run did not write, so it can be larger than what that
+  run wrote. In [drill 1](../postmortems/2026-12-19-killed-month-run.md), 6 of the 57 files of `events` it deleted were
+  not the failed run's.
 - It is safe on the same day, because it refuses to start while a run is active. It changes no row and no version that
   readers saw.
 
@@ -200,6 +205,10 @@ spellings of a city, a device or a referrer. They would pass, and no promotion f
 
 Write a post-mortem within a day. [postmortems/README.md](../postmortems/README.md) says what goes in it. Then add to
 this page what you missed.
+
+| Date | What happened | Post-mortem | What changed on this page |
+|---|---|---|---|
+| 19 December 2026 | drill 1: a month run killed while it wrote, run as practice by the project owner with [drills/drill_1.sh](../drills/drill_1.sh), in three tries | [2026-12-19-killed-month-run.md](../postmortems/2026-12-19-killed-month-run.md) | the two messages of a stopped run in sections 1 and 2, and the count of the clean-up in section 5 |
 
 ## What was rehearsed
 

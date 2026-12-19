@@ -1,5 +1,5 @@
 Command      spark-submit --driver-memory 1g checks/rehearse_failures.py
-Started      2026-12-17 14:49:35 GMT
+Started      2026-12-19 19:33:47 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
 ok    rename a column in an export                   refused: no column 'discount_ghs'
@@ -24,5 +24,5 @@ ok    maintain tables that hold two layouts          same rows, and the same 1,0
 All rehearsals ended as expected.
 --- measurement
 Result       finished
-Time         1,782.2 s
-Peak memory  2,814 MiB
+Time         1,247.7 s
+Peak memory  2,589 MiB

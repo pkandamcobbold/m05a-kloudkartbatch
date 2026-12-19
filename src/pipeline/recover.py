@@ -44,8 +44,11 @@ def show_runs(spark, namespace):
             result = "PUBLISHED, BUT THE LAST COUNT FAILED: do not rely on the tables"
         elif run.published:
             result = "STOPPED WHILE PUBLISHING: tables may not match"
-        else:
+        elif run.problems:  # it wrote down why: a failed check, or an error such as a bad file
             result = f"stopped in {run.last_stage or 'run'}, readers saw no change"
+        else:  # killed: the stage it died in never saved its lines (postmortems/, 2026-12-19)
+            result = (f"stopped without a message after {run.last_stage or 'the start'}, "
+                      "readers saw no change")
         print(f"{run.run_id:<24}{run.started:<18}{run.minutes:>7}  {run.what or '':<42}{result}")
         if run.problems:
             print(f"{'':<24}{run.problems}")
