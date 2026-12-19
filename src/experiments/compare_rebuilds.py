@@ -47,9 +47,16 @@ def main():
         print(f"{'ok  ' if left == right else 'FAIL'}  {name}: {left[0]:,} rows and {right[0]:,} "
               f"rows, {'same content' if left == right else 'DIFFERENT content'}")
 
-    ours = spark.table(f"{namespace}.promo_performance")
-    theirs = spark.read.parquet(f"file://{arguments.other}/promo_performance.parquet")
+    ours = spark.table(f"{namespace}.promo_performance").withColumn("in_ours", F.lit(True))
+    theirs = (spark.read.parquet(f"file://{arguments.other}/promo_performance.parquet")
+              .withColumn("in_theirs", F.lit(True)))
     both = ours.alias("ours").join(theirs.alias("theirs"), ["promo_code", "scope"], "full")
+    # A result that only one rebuild has is a difference, whatever its values.
+    unmatched = both.where("in_ours IS NULL OR in_theirs IS NULL").count()
+    all_equal &= unmatched == 0
+    print(f"{'ok  ' if unmatched == 0 else 'FAIL'}  promo_performance: {both.count()} results, "
+          f"{unmatched} in only one rebuild")
+    # DuckDB's sum(...) FILTER gives NULL where nothing was sold; the pipeline writes 0.
     for our_name, their_name in PROMO_COLUMNS.items():
         different = both.where(
             f"NOT coalesce(ours.{our_name}, 0) <=> coalesce(theirs.{their_name}, 0)").count()

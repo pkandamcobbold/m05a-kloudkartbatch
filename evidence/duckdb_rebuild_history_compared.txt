@@ -1,13 +1,14 @@
 Command      spark-submit experiments/compare_rebuilds.py --dataset history --other /home/jovyan/lake/duckdb/history
-Started      2026-12-16 20:27:07 GMT
+Started      2026-12-19 21:30:05 GMT
 Limits       4 CPUs, 6,144 MiB memory
 --- output of the command
 ok    events: 107,493,310 rows and 107,493,310 rows, same content
 ok    order_lines: 5,089,479 rows and 5,089,479 rows, same content
+ok    promo_performance: 148 results, 0 in only one rebuild
 ok    promo_performance, views: 148 results, 0 differ
 ok    promo_performance, orders: 148 results, 0 differ
 ok    promo_performance, net_revenue_ghs: 148 results, 0 differ
 --- measurement
 Result       finished
-Time         105.6 s
-Peak memory  2,520 MiB
+Time         167.7 s
+Peak memory  2,570 MiB
