@@ -1,0 +1,1 @@
+20:34:16  killed 2 processes of the run with signal 9, as soon as its first file of events was seen

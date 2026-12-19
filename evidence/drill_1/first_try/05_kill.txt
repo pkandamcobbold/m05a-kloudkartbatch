@@ -1,0 +1,1 @@
+19:12:00  killed the run with signal 9, 22 s after the cleaning ended

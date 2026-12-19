@@ -130,7 +130,9 @@ table of three made-up rows. Run on 16 December 2026, with 4 CPUs and 6,144 MiB.
 
 ## The finished pipeline
 
-These ran on 16 and 17 December 2026, one command at a time. The line "Started" in each file gives the date.
+These ran on 16 and 17 December 2026, one command at a time. The tests, the rehearsals and the clean clone ran
+again on 19 December, after drill 1 changed the code. The line "Started" in each file gives the date, or the first
+line in clean_clone.txt.
 Each one is a single run, so its time is not a measurement of the targets. The repeated timings are in
 [repeat_runs.txt](repeat_runs.txt), explained in the next section.
 
@@ -168,6 +170,31 @@ Each one is a single run, so its time is not a measurement of the targets. The r
   purpose and removes them.
 - **"Changed" counts raw rows.** For example, F-03 changes 1,369,287 raw order lines. The findings count 1,274,179,
   because they leave out lines that were exported twice.
+
+## Drill 1: a run killed while it wrote
+
+The files in [drill_1/](drill_1/) are the screens of a practice drill on the full history, on 19 December 2026, made by
+[drills/drill_1.sh](../drills/drill_1.sh) and numbered in the order they were taken. A run of November 2025 was killed
+as soon as its first data file of `events` was on disk, then recovered with [the runbook](../runbooks/recovery.md).
+What they show, and what changed because of them, is in
+[the post-mortem](../postmortems/2026-12-19-killed-month-run.md).
+
+- **Before and after:** Nana's figures in `03_promotion_results_before.txt` and `13_promotion_results_after.txt` are
+  identical, and identical to [promotion_results.txt](promotion_results.txt).
+- **What readers saw:** `07_versions_after_kill.txt` shows no new version of any curated table (the run log records
+  the run, as intended), while `08_files_written_before_the_kill.txt` counts 51 files of `events` that the dead run
+  had written.
+- **Two time lines:** each file except `05_kill.txt` and `08_files_written_before_the_kill.txt` starts with "Captured",
+  when the script began the command, and "Started", when the measurement began.
+- **The files that the drill's commands overwrite**, such as [runs_history.txt](runs_history.txt), were put back to their
+  earlier content by the script. The drill's own copies are in this folder.
+- **Two earlier tries** are in [drill_1/first_try/](drill_1/first_try/) and
+  [drill_1/second_try/](drill_1/second_try/). Their kill did not hit a file being written. They ran earlier copies of
+  the script. The second one's `05_kill.txt` counts its delay from when the script saw the last check, 32 s before the
+  kill. The first one labelled both time lines "Started". Its `04_killed_run.txt` ends with `Exit code 0`, although
+  the run failed, as its measurement says: that copy waited for the run without naming it, and such a wait returns 0.
+  The post-mortem explains both tries.
+- **To repeat it:** `bash drills/drill_1.sh` (on Windows in Git Bash), after a complete full rebuild. About 15 minutes.
 
 ## Final timings and what made them faster
 

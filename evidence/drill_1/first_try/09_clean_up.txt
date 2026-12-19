@@ -1,0 +1,21 @@
+$ python run.py clean-up history
+Started 2026-12-19 19:14:07 GMT
+Command      spark-submit pipeline/maintain.py --dataset history --after-failure
+Started      2026-12-19 19:14:08 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+19:14:18  ok    run        started  (clean up after a failed run)
+19:14:51  ok    maintain   events  (before: 3,649 files, 11 versions, 2,105.8 MiB on disk; after: 3,649 files, 10 versions, 2,033.9 MiB on disk; removed 1 versions nobody saw, deleted 232 lost files)
+19:14:57  ok    maintain   order_lines  (before: 24 files, 13 versions, 131.4 MiB on disk; after: 24 files, 12 versions, 117.8 MiB on disk; removed 1 versions nobody saw, deleted 284 lost files)
+19:14:59  ok    maintain   products  (before: 1 files, 10 versions, 2.1 MiB on disk; after: 1 files, 10 versions, 2.1 MiB on disk; removed 0 versions nobody saw, deleted 0 lost files)
+19:15:01  ok    maintain   promotions  (before: 1 files, 10 versions, 2.0 MiB on disk; after: 1 files, 10 versions, 2.0 MiB on disk; removed 0 versions nobody saw, deleted 0 lost files)
+19:15:02  ok    maintain   corrections  (before: 1 files, 10 versions, 2.0 MiB on disk; after: 1 files, 10 versions, 2.0 MiB on disk; removed 0 versions nobody saw, deleted 0 lost files)
+19:15:04  ok    maintain   promo_performance  (before: 1 files, 10 versions, 2.2 MiB on disk; after: 1 files, 10 versions, 2.2 MiB on disk; removed 0 versions nobody saw, deleted 0 lost files)
+19:15:08  ok    maintain   quarantine  (before: 5 files, 21 versions, 56.2 MiB on disk; after: 5 files, 19 versions, 37.8 MiB on disk; removed 2 versions nobody saw, deleted 310 lost files)
+19:15:11  ok    maintain   run_log  (before: 89 files, 89 versions, 116.7 MiB on disk; after: 89 files, 89 versions, 8.6 MiB on disk; removed 0 versions nobody saw, deleted 717 lost files)
+19:15:11  ok    run        complete
+--- measurement
+Result       finished
+Time         64.1 s
+Peak memory  2,334 MiB
+Exit code 0

@@ -1,0 +1,22 @@
+$ python run.py runs history
+Captured 2026-12-19 20:30:36 GMT
+Command      spark-submit pipeline/recover.py --dataset history
+Started      2026-12-19 20:30:36 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+run                     started (GMT)     minutes  what                                      result
+20261219T202148Z-cd41   2026-12-19 20:21        2  2025-11                                   complete
+20261219T202044Z-6d93   2026-12-19 20:20        1  clean up after a failed run               complete
+20261219T201856Z-7b4c   2026-12-19 20:19        0  2025-11                                   stopped without a message after extract, readers saw no change
+20261219T191539Z-5c48   2026-12-19 19:15        2  2025-11                                   complete
+20261219T191418Z-cc21   2026-12-19 19:14        1  clean up after a failed run               complete
+20261219T191004Z-9687   2026-12-19 19:10        2  2025-11                                   stopped without a message after load, readers saw no change
+20261217T132323Z-6878   2026-12-17 13:23        2  2026-09                                   complete
+20261217T132039Z-8963   2026-12-17 13:20        2  2025-11                                   complete
+20261217T131756Z-4de9   2026-12-17 13:17        2  2025-07                                   complete
+20261217T131537Z-2ca6   2026-12-17 13:15        2  2024-10                                   complete
+--- measurement
+Result       finished
+Time         22.4 s
+Peak memory  590 MiB
+Exit code 0

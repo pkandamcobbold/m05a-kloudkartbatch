@@ -1,0 +1,21 @@
+$ python run.py month 2025-11 history
+Captured 2026-12-19 20:18:45 GMT
+Command      spark-submit pipeline/main.py --dataset history --month 2025-11
+Started      2026-12-19 20:18:46 GMT
+Limits       4 CPUs, 6,144 MiB memory
+--- output of the command
+20:19:01  ok    run        started  (2025-11)
+20:19:14  ok    extract    clickstream: every file has known columns  (9,229 files checked, 33 needed)
+20:19:14  ok    extract    orders: every file has known columns  (25 files checked, 4 needed)
+20:19:18  ok    extract    no value is empty in the catalogue
+20:19:19  ok    extract    no value is empty in the calendar
+20:19:19  ok    extract    no value is empty in the list of corrections
+20:19:21  ok    extract    every promotion names a known category and product
+20:19:22  ok    extract    no product is listed twice
+20:19:22  ok    extract    no promotion is listed twice
+20:19:23  ok    extract    every product keeps its stored category
+--- measurement
+Result       failed (exit code -9)
+Time         69.6 s
+Peak memory  3,445 MiB
+Exit code 1

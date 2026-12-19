@@ -1,8 +1,13 @@
 # Post-mortems
 
-One file per incident, written within a day, named `YYYY-MM-DD-<what-happened>.md`. There are none yet, because the
-two incident drills of the lab have not taken place. The rehearsals in
-[rehearse.txt](../evidence/rehearse.txt) were planned tests, not incidents.
+One file per incident, written within a day, named `YYYY-MM-DD-<what-happened>.md`. The instructor's drills had not been
+confirmed, so the project owner ran drill 1 as practice on the full history. The rehearsals in
+[rehearse.txt](../evidence/rehearse.txt) are planned tests on the practice data, not incidents.
+
+| Date | Incident | Post-mortem |
+|---|---|---|
+| 19 December 2026 | drill 1: a month run killed while it wrote | [2026-12-19-killed-month-run.md](2026-12-19-killed-month-run.md) |
+| not yet run | drill 2: a changed column in a new export | none yet |
 
 A post-mortem describes what happened and what will change. It names roles and systems, never a guilty person.
 
@@ -14,3 +19,5 @@ A post-mortem describes what happened and what will change. It names roles and s
 | The runbook | which steps of [recovery.md](../runbooks/recovery.md) worked, and which were wrong or missing |
 | Why it could happen | all conditions that had to come together, not one cause |
 | Actions | what was changed, with a link to the change |
+
+A report may add a short header, a section on what was done to the system, and earlier tries of the same drill.

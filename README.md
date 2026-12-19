@@ -123,7 +123,7 @@ says what to do if it fails.
 
 | Command | What it does | What you should see |
 |---|---|---|
-| `python run.py month 2026-03` | processes one month again, and leaves the others alone. Add `dev` for the practice data | `complete`, after about 2 minutes |
+| `python run.py month 2026-03` | processes one month again, and leaves the others alone. Add `dev` for the practice data | `complete`, after 2 to 3 minutes |
 | `python run.py check history` | checks the finished tables a second way | `All checks passed.` |
 | `python run.py maintain history` | joins small files and removes old versions | files and versions, before and after |
 | `python run.py test` | tests the cleaning rules on small made-up rows | `OK` |
@@ -161,8 +161,9 @@ python run.py clean-clone
 Commit your changes first, because this tests the last commit. If the code has changes that are not committed, it
 stops and lists them. It copies the commit into a temporary folder, with its own containers, ports and token. There it
 sets up everything, builds and checks the practice tables, runs the tests, and repeats the steps that must be safe to
-repeat. Your own tables are not used. The saved run took about 26 minutes on the test laptop. You
-should see `The clean clone works.` The result is saved in `evidence/clean_clone.txt`.
+repeat. Your own tables are not used. The saved run took about 11 minutes on the test laptop. A run while other
+programs were busy took 26 minutes. You should see `The clean clone works.` The result is saved in
+`evidence/clean_clone.txt`.
 
 ## Measure the analyst's script
 
@@ -332,8 +333,12 @@ m05a-kloudkartbatch/
                                 the two changes to tables already in use
   runbooks/                     instructions for a failed run
     recovery.md                 what to do when a run fails
+  drills/                       scripts that cause an incident on purpose
+    drill_1.sh                  drill 1: kills a month run while it writes, then recovers it
   postmortems/                  one report per incident
-    README.md                   what a report must contain
+    README.md                   what a report must contain, and the list of reports
+    2026-12-19-killed-month-run.md
+                                drill 1: a run killed while it wrote, and the recovery
   src/                          code that runs inside the container
     requirements.txt            packages added to the image, with exact versions
     pipeline/                   the pipeline itself
@@ -411,6 +416,31 @@ m05a-kloudkartbatch/
     test.txt                    the tests of the rules
     clean_clone.txt             setup, build and checks in a fresh copy
     rehearse.txt                the rehearsed failures
+    drill_1/                    every screen of drill 1, numbered in the order it was taken
+      01_runs_before.txt        the runs before the drill
+      02_versions_before.txt    the versions of every table before the drill
+      03_promotion_results_before.txt
+                                Nana's figures before the drill
+      04_killed_run.txt         the run of November 2025 that was killed
+      05_kill.txt               when it was killed
+      06_runs_after_kill.txt    runbook section 1: the run list
+      07_versions_after_kill.txt
+                                the tables' own history: no new version of a curated table
+      08_files_written_before_the_kill.txt
+                                how many files of events the dead run had written
+      09_clean_up.txt           runbook section 5: what the clean-up removed
+      10_versions_after_clean_up.txt
+                                the history without the dead run's branch
+      11_month_again.txt        runbook section 3: the same month again
+      12_check.txt              the tables checked a second way
+      13_promotion_results_after.txt
+                                Nana's figures after the recovery: identical
+      14_runs_after.txt         the run list after the recovery
+      15_versions_after.txt     the history after the recovery
+      second_try/               the second try: the same 15 file names as above
+      first_try/                the first try: the same file names, but
+                                08_runs_with_new_message.txt in place of
+                                08_files_written_before_the_kill.txt
     maintain_history.txt        maintenance: files and versions before and after
     runs_history.txt            the latest runs
     versions_history.txt        the newest versions of every table
